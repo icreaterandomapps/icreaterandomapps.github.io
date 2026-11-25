@@ -1,2470 +1,1579 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Microwave's Software</title>
-
+<title>icreaterandomapps — pro vibecoder</title>
+<meta name="description" content="17 public repos of operating systems, emulators, tiny Windows experiments and terminal toys — coded in Iran, shipped by vibes.">
+<meta property="og:title" content="icreaterandomapps — pro vibecoder">
+<meta property="og:description" content="17 public repos of operating systems, emulators, tiny Windows experiments and terminal toys — coded in Iran, shipped by vibes.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#020703">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23020703'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='17' fill='%2300e641' text-anchor='middle'%3E%3E_%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
+/* ============ tokens ============ */
+:root{
+  --bg:#020703;
+  --card:rgba(3,11,5,.9);
+  --card-solid:#030b05;
+  --deep:#020803;
+  --green:#00e641;
+  --green-bright:#7dff9e;
+  --amber:#ffb000;
+  --red:#ff5252;
+  --cyan:#4dd8c0;
+  --b15:rgba(0,230,65,.15);
+  --b20:rgba(0,230,65,.2);
+  --b25:rgba(0,230,65,.25);
+  --b40:rgba(0,230,65,.4);
+  --b50:rgba(0,230,65,.5);
+  --b60:rgba(0,230,65,.6);
+  --fd:'VT323',ui-monospace,monospace;
+  --fm:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--green);font-family:var(--fm);font-size:16px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column}
+a{color:inherit}
+img,svg{display:block}
+button{font-family:inherit;cursor:pointer}
+::selection{background:rgba(0,230,65,.35);color:#eafff0}
+.glow{text-shadow:0 0 6px rgba(0,230,65,.55),0 0 24px rgba(0,230,65,.22)}
+.glow-a{text-shadow:0 0 6px rgba(255,176,0,.5),0 0 24px rgba(255,176,0,.2)}
+.ic{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.wrap{max-width:72rem;margin:0 auto;width:100%}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* =========================================================
-   WINDOWS FONT
-   ========================================================= */
+/* ============ scrollbars ============ */
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-track{background:#010502}
+::-webkit-scrollbar-thumb{background:rgba(0,230,65,.3)}
+::-webkit-scrollbar-thumb:hover{background:rgba(0,230,65,.55)}
+.term-scroll{scrollbar-width:thin;scrollbar-color:rgba(0,230,65,.4) #020803}
+.term-scroll::-webkit-scrollbar{width:8px}
+.term-scroll::-webkit-scrollbar-track{background:#020803}
+.term-scroll::-webkit-scrollbar-thumb{background:rgba(0,230,65,.35);border:2px solid #020803}
+.term-scroll::-webkit-scrollbar-thumb:hover{background:rgba(0,230,65,.6)}
 
-@font-face {
-    font-family: "Windows Regular";
-    src: url("https://file.garden/anOZdBOaHBQsSVb8/Windows%20Regular.ttf")
-         format("truetype");
+/* ============ CRT atmosphere ============ */
+#matrix{position:fixed;inset:0;z-index:0;opacity:.45;pointer-events:none}
+.crt-overlay{pointer-events:none;position:fixed;inset:0;z-index:50;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 2px,rgba(0,0,0,.14) 3px,rgba(0,0,0,0) 4px);mix-blend-mode:multiply}
+.crt-vignette{pointer-events:none;position:fixed;inset:0;z-index:51;background:radial-gradient(ellipse at center,transparent 55%,rgba(1,5,2,.55) 100%)}
+#scrollbar{position:fixed;top:0;left:0;height:2px;width:0;z-index:60;background:var(--green);box-shadow:0 0 10px rgba(0,230,65,.7);pointer-events:none;transition:width .1s linear}
+
+/* ============ cursor blink ============ */
+@keyframes cursor-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.cursor{display:inline-block;animation:cursor-blink 1s step-end infinite;background:var(--amber);width:.75rem;height:1.4rem;vertical-align:middle}
+.cursor-green{background:var(--green);width:.6rem;height:1.1rem}
+
+/* ============ reveal on scroll ============ */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .5s ease-out,transform .5s ease-out;transition-delay:var(--d,0s)}
+.reveal.revealed{opacity:1;transform:none}
+
+/* ============ boot overlay ============ */
+#boot{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:#020703;padding:0 1.5rem;transition:opacity .4s;opacity:1}
+#boot.fading{opacity:0}
+#boot.hidden{display:none}
+#boot .boot-inner{width:100%;max-width:42rem}
+#boot pre{font-family:var(--fm);font-size:.8rem;line-height:1.6;color:var(--green)}
+#boot .boot-skip{margin-top:2rem;font-size:.75rem;color:rgba(0,230,65,.5)}
+
+/* ============ nav ============ */
+#nav{position:sticky;top:0;z-index:40;border-bottom:1px solid transparent;transition:background-color .3s,border-color .3s}
+#nav.scrolled{background:rgba(2,7,3,.9);backdrop-filter:blur(4px);border-bottom-color:var(--b25)}
+.nav-inner{display:flex;height:56px;align-items:center;justify-content:space-between;padding:0 1rem}
+.logo{font-family:var(--fd);font-size:1.25rem;color:var(--green);text-decoration:none}
+.logo:hover{color:var(--green-bright)}
+.logo .at{color:var(--b60)}
+.logo .prompt{color:var(--amber)}
+.nav-right{display:flex;align-items:center;gap:.75rem}
+.nav-links{display:flex;align-items:center;gap:.25rem;list-style:none}
+.nav-links a{display:block;padding:.375rem .5rem;font-size:.7rem;color:rgba(0,230,65,.7);text-decoration:none;border-radius:2px}
+.nav-links a:hover{background:rgba(0,230,65,.1);color:var(--green)}
+.dotpref{display:none;color:rgba(0,230,65,.4)}
+.gh-btn{display:inline-flex;min-height:36px;align-items:center;gap:.5rem;border:1px solid var(--b40);background:rgba(0,230,65,.1);padding:.3rem .75rem;font-size:.75rem;color:var(--green);text-decoration:none;transition:all .2s}
+.gh-btn:hover{background:var(--green);border-color:var(--green);color:#020703}
+@media(min-width:640px){
+  .nav-inner{padding:0 1.5rem}
+  .logo{font-size:1.3rem}
+  .nav-links{gap:.5rem}
+  .nav-links a{font-size:.875rem;padding:.375rem .625rem}
+  .dotpref{display:inline}
+  .gh-btn{padding:.3rem .85rem;font-size:.875rem}
+}
+@media(max-width:480px){.gh-label{display:none}}
+@media(max-width:400px){
+  .nav-links a{padding:.375rem .25rem;font-size:.6rem}
+  .logo{font-size:1rem}
+  .gh-btn{padding:.3rem .4rem}
+  .nav-right{gap:.4rem}
+  .nav-links{gap:.125rem}
+}
+@media(max-width:380px){
+  .nav-links li:nth-child(2),.nav-links li:nth-child(4){display:none}
 }
 
+/* ============ sections ============ */
+.sec{position:relative;z-index:10;max-width:72rem;margin:0 auto;width:100%;padding:4rem 1rem}
+@media(min-width:640px){.sec{padding:6rem 1.5rem}}
+.sec-head{margin-bottom:2rem}
+.sec-cmd{font-size:.75rem;color:rgba(0,230,65,.5)}
+.sec-cmd .dollar{color:rgba(0,230,65,.4)}
+.sec-title{font-family:var(--fd);font-size:clamp(1.9rem,5vw,3rem);line-height:1.05;color:var(--green);margin-top:.5rem}
+.sec-blurb{margin-top:.75rem;max-width:42rem;font-size:.875rem;color:rgba(0,230,65,.6)}
 
-/* =========================================================
-   GLOBAL
-   ========================================================= */
+/* ============ buttons ============ */
+.btn{display:inline-flex;min-height:44px;align-items:center;gap:.5rem;padding:.55rem 1.25rem;font-family:var(--fm);font-size:.875rem;border:1px solid var(--green);background:var(--green);color:#020703;font-weight:700;text-decoration:none;transition:all .2s}
+.btn:hover{background:var(--green-bright);box-shadow:0 0 24px rgba(0,230,65,.45)}
+.btn-ghost{background:transparent;border-color:var(--b50);color:var(--green);font-weight:400}
+.btn-ghost:hover{background:rgba(0,230,65,.1);border-color:var(--green);box-shadow:0 0 18px rgba(0,230,65,.25)}
 
-* {
-    box-sizing: border-box;
-    font-family:
-        "Windows Regular",
-        "MS Sans Serif",
-        Tahoma,
-        sans-serif;
+/* ============ hero ============ */
+#top{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:calc(100vh - 56px);text-align:center}
+.whoami{font-size:.875rem;color:rgba(0,230,65,.7)}
+.whoami .dollar{color:rgba(0,230,65,.4)}
+.title{font-family:var(--fd);font-size:clamp(2.6rem,9vw,6.5rem);line-height:1;margin-top:.75rem;color:var(--green)}
+.type-line{display:flex;min-height:2rem;align-items:center;justify-content:center;margin-top:1.5rem;font-family:var(--fd);font-size:clamp(1.35rem,4vw,1.9rem);color:var(--amber)}
+.type-line .gt{margin-right:.5rem;color:rgba(255,176,0,.6)}
+.type-line .cursor{margin-left:.25rem}
+.hero-blurb{margin-top:2rem;max-width:36rem;font-size:.875rem;line-height:1.6;color:rgba(0,230,65,.6)}
+.hero-cta{margin-top:2.5rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1rem}
+.stats{margin-top:3.5rem;display:grid;width:100%;max-width:48rem;grid-template-columns:repeat(2,1fr);gap:.75rem}
+.stat{border:1px solid var(--b25);background:rgba(3,11,5,.8);backdrop-filter:blur(2px);padding:1rem .75rem}
+.stat b{display:block;font-family:var(--fd);font-weight:400;font-size:1.9rem;color:var(--green)}
+.stat span{display:block;margin-top:.25rem;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:rgba(0,230,65,.5)}
+@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
+.try-term{margin-top:3.5rem;display:inline-flex;flex-direction:column;align-items:center;gap:.25rem;font-size:.75rem;color:rgba(0,230,65,.4);text-decoration:none}
+.try-term:hover{color:var(--green)}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(25%)}}
+.try-term .ic{animation:bounce 1.6s infinite}
+
+/* ============ windowed cards ============ */
+.win{border:1px solid var(--b40);background:var(--card);backdrop-filter:blur(2px);box-shadow:0 0 40px rgba(0,230,65,.1)}
+.win-bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(0,230,65,.25);background:rgba(0,230,65,.1);padding:.5rem 1rem;font-size:.75rem;color:rgba(0,230,65,.8)}
+.win-dots{display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:rgba(0,230,65,.5)}
+.win-dots .x{color:rgba(255,82,82,.7)}
+
+/* ============ featured (PaperOS) ============ */
+.fp-body{padding:1.25rem}
+@media(min-width:640px){.fp-body{padding:2rem}}
+.fp-head{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.fp-name{font-family:var(--fd);font-size:clamp(2.2rem,6vw,3rem);line-height:1;color:var(--green-bright)}
+.badge{display:inline-block;border:1px solid;padding:.1rem .5rem;font-size:.7rem;white-space:nowrap}
+.badge-amber{border-color:rgba(255,176,0,.5);background:rgba(255,176,0,.1);color:var(--amber)}
+.badge-green{border-color:var(--b40);color:rgba(0,230,65,.8)}
+.fp-long{margin-top:1rem;max-width:48rem;font-size:.875rem;line-height:1.6;color:rgba(0,230,65,.8)}
+.feat-grid{margin-top:2rem;display:grid;gap:.75rem}
+@media(min-width:640px){.feat-grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){.feat-grid{grid-template-columns:repeat(3,1fr)}}
+.feat{border:1px solid var(--b25);background:rgba(2,8,3,.8);padding:1rem;transition:border-color .2s}
+.feat:hover{border-color:var(--b60)}
+.feat h4{display:flex;align-items:flex-start;gap:.5rem;font-size:.875rem;font-weight:400;color:var(--green)}
+.feat h4 .ic{margin-top:.2rem;color:var(--amber);transition:transform .2s}
+.feat:hover h4 .ic{transform:scale(1.15)}
+.feat p{margin-top:.5rem;padding-left:1.4rem;font-size:.75rem;line-height:1.6;color:rgba(0,230,65,.55)}
+.apps-label{margin-top:2rem;font-size:.75rem;color:rgba(0,230,65,.5)}
+.apps{margin-top:.75rem;display:flex;flex-wrap:wrap;gap:.5rem;list-style:none}
+.apps li{border:1px solid var(--b25);background:rgba(0,230,65,.05);padding:.25rem .6rem;font-size:.75rem;color:rgba(0,230,65,.75)}
+.fp-foot{margin-top:2rem;padding-top:1.5rem;border-top:1px solid var(--b20);display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
+.fp-note{font-size:.75rem;color:rgba(0,230,65,.5)}
+
+/* ============ projects grid ============ */
+.grid{display:grid;gap:1rem}
+@media(min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{display:flex;flex-direction:column;height:100%;border:1px solid var(--b25);background:var(--card);backdrop-filter:blur(2px);transition:transform .2s,border-color .2s,box-shadow .2s}
+.card:hover{transform:translateY(-4px);border-color:var(--b60);box-shadow:0 0 30px rgba(0,230,65,.15)}
+.card-bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--b20);background:rgba(0,230,65,.05);padding:.375rem .75rem}
+.card-bar .path{font-size:.7rem;color:rgba(0,230,65,.6)}
+.card-dots{display:flex;gap:.375rem}
+.card-dots i{width:8px;height:8px;border:1px solid var(--b40);background:rgba(0,230,65,.2)}
+.card-dots i:last-child{border-color:rgba(255,82,82,.5);background:rgba(255,82,82,.2)}
+.card-body{display:flex;flex-direction:column;flex:1;padding:1.25rem}
+.card-title-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.card-title{font-family:var(--fd);font-size:1.5rem;line-height:1;color:var(--green)}
+.card.scrapped .card-title{color:rgba(0,230,65,.4);text-decoration:line-through}
+.card-lang{border:1px solid rgba(255,176,0,.4);padding:.1rem .4rem;font-size:.6rem;text-transform:uppercase;color:var(--amber)}
+.card-desc{margin-top:.75rem;flex:1;font-size:.8rem;line-height:1.6;color:rgba(0,230,65,.7)}
+.tags{margin-top:1rem;display:flex;flex-wrap:wrap;gap:.375rem;list-style:none}
+.tags li{background:rgba(0,230,65,.1);padding:.1rem .5rem;font-size:.6rem;color:rgba(0,230,65,.6)}
+.card-foot{margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--b15);display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.status{display:inline-flex;align-items:center;gap:.375rem;border:1px solid;padding:.15rem .5rem;font-size:.6rem;white-space:nowrap}
+.status .ic{width:.75rem;height:.75rem}
+.st-active{border-color:var(--b50);background:rgba(0,230,65,.1);color:var(--green)}
+.st-soon{border-color:rgba(255,176,0,.5);background:rgba(255,176,0,.1);color:var(--amber)}
+.st-scrapped{border-color:rgba(255,82,82,.5);background:rgba(255,82,82,.1);color:var(--red)}
+.st-standalone{border-color:rgba(77,216,192,.5);background:rgba(77,216,192,.1);color:var(--cyan)}
+.card-link{display:inline-flex;min-height:36px;align-items:center;gap:.25rem;font-size:.75rem;color:var(--green);text-decoration:none}
+.card-link:hover{color:var(--green-bright)}
+.card.scrapped .card-link{color:rgba(0,230,65,.4)}
+.card.scrapped .card-link:hover{color:rgba(0,230,65,.7)}
+
+/* ============ memorial ============ */
+.mem-win{border:1px solid var(--b25);background:rgba(2,8,4,.95);backdrop-filter:blur(2px);box-shadow:0 0 50px rgba(0,230,65,.06)}
+.mem-bar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--b20);background:rgba(0,230,65,.05);padding:.5rem 1rem;font-size:.75rem;color:rgba(0,230,65,.7)}
+.mem-body{display:grid;gap:2rem;padding:1.5rem}
+@media(min-width:1024px){.mem-body{grid-template-columns:auto 1fr;gap:3rem;padding:2.5rem}}
+.mem-stone{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.mem-stone pre{font-size:.6rem;line-height:1.25;text-align:center;color:rgba(0,230,65,.6);user-select:none}
+@media(min-width:640px){.mem-stone pre{font-size:.75rem}}
+.mem-stone .gone{margin-top:1rem;font-size:.6rem;text-transform:uppercase;letter-spacing:.3em;color:rgba(0,230,65,.35)}
+.mem-name{font-family:var(--fd);font-size:clamp(2rem,6vw,2.6rem);line-height:1;color:var(--green-bright)}
+.mem-sub{margin-top:.25rem;font-size:.875rem;color:var(--amber)}
+.mem-story{margin-top:1.5rem;display:flex;flex-direction:column;gap:1rem;font-size:.8rem;line-height:1.7;color:rgba(0,230,65,.75)}
+.mem-story p.doom{color:rgba(255,82,82,.8)}
+.mem-story p.doom::before{content:"✝";margin-right:.5rem;color:var(--red);user-select:none}
+.meta{margin-top:2rem;border-top:1px solid var(--b15);border-bottom:1px solid var(--b15)}
+.meta div{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--b15)}
+.meta div:last-child{border-bottom:none}
+.meta dt{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:rgba(0,230,65,.45)}
+.meta dd{font-size:.875rem;color:rgba(0,230,65,.85);text-align:right}
+.respects-row{margin-top:2rem;display:flex;flex-direction:column;align-items:flex-start;gap:1rem}
+@media(min-width:640px){.respects-row{flex-direction:row;align-items:center}}
+.btn-f{display:inline-flex;min-height:44px;align-items:center;gap:.75rem;border:1px solid var(--b50);background:rgba(0,230,65,.05);padding:.55rem 1.25rem;font-size:.875rem;color:var(--green);transition:all .2s}
+.btn-f:hover{border-color:var(--green);background:rgba(0,230,65,.1)}
+.btn-f kbd{display:inline-flex;width:28px;height:28px;align-items:center;justify-content:center;border:1px solid var(--b50);font-family:var(--fd);font-size:1.1rem;color:var(--green)}
+.btn-f.paid{border-color:rgba(255,176,0,.6);background:rgba(255,176,0,.1);color:var(--amber)}
+.btn-f.paid kbd{border-color:rgba(255,176,0,.6);color:var(--amber)}
+.respects-count{font-size:.75rem;color:rgba(0,230,65,.5)}
+
+/* ============ terminal ============ */
+.term-head{margin-bottom:2rem;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
+.rain-label{font-size:.75rem;color:rgba(0,230,65,.5)}
+.rain-label b{color:var(--amber);font-weight:400}
+.term-win{border:1px solid var(--b40);background:rgba(1,5,2,.95);box-shadow:0 0 40px rgba(0,230,65,.12);cursor:text}
+.term-out{height:320px;overflow-y:auto;padding:.75rem 1rem;font-size:.8rem;line-height:1.6;word-wrap:break-word;white-space:pre-wrap}
+@media(min-width:640px){.term-out{height:384px;font-size:.875rem}}
+.term-out div{min-height:1.2em}
+.term-in-row{display:flex;align-items:baseline;padding-top:.25rem;cursor:text}
+.term-in-row .prompt{flex-shrink:0;white-space:pre}
+.term-in-row input{flex:1;min-width:0;background:transparent;border:none;outline:none;font-family:var(--fm);font-size:.8rem;color:var(--green);caret-color:var(--green)}
+@media(min-width:640px){.term-in-row input{font-size:.875rem}}
+.term-status{display:flex;align-items:center;justify-content:space-between;gap:.75rem;border-top:1px solid rgba(0,230,65,.25);background:rgba(0,230,65,.05);padding:.3rem 1rem}
+.term-hint{font-size:.6rem;color:rgba(0,230,65,.5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.term-status-right{display:flex;flex-shrink:0;align-items:center;gap:.75rem}
+.snd-btn{min-height:24px;background:none;border:none;font-size:.6rem;color:rgba(0,230,65,.6);padding:0}
+.snd-btn:hover{color:var(--green)}
+.kbd-hint{display:none;font-size:.6rem;color:rgba(0,230,65,.5)}
+@media(min-width:640px){.kbd-hint{display:inline}}
+/* terminal colors */
+.tg{color:var(--green)}
+.tg-b{color:var(--green-bright)}
+.td{color:rgba(0,230,65,.6)}
+.tf{color:rgba(0,230,65,.45)}
+.ta{color:var(--amber)}
+.tr{color:var(--red)}
+.tc{color:var(--cyan)}
+.o35{opacity:.35}.o4{opacity:.4}.o5{opacity:.5}.o55{opacity:.55}.o6{opacity:.6}.o7{opacity:.7}.o75{opacity:.75}.o8{opacity:.8}.o85{opacity:.85}.o9{opacity:.9}
+.help-cmd{display:inline-block;width:7rem;color:var(--green)}
+.nf-flex{display:flex;flex-direction:column;gap:.5rem}
+@media(min-width:640px){.nf-flex{flex-direction:row;gap:1.5rem}}
+.nf-ascii{display:none;font-family:var(--fm);color:rgba(0,230,65,.8);white-space:pre;line-height:1.4}
+@media(min-width:640px){.nf-ascii{display:block}}
+
+/* ============ about ============ */
+.about-grid{display:grid;gap:1.5rem}
+@media(min-width:1024px){.about-grid{grid-template-columns:1fr 1fr}}
+.panel{height:100%;border:1px solid rgba(0,230,65,.3);background:var(--card);backdrop-filter:blur(2px);padding:1.5rem}
+@media(min-width:640px){.panel{padding:2rem}}
+.manifesto{font-family:var(--fd);font-size:clamp(1.5rem,4vw,1.9rem);line-height:1.3;color:var(--green)}
+.manifesto .hl{color:var(--amber)}
+.manifesto-p{margin-top:1.5rem;display:flex;flex-direction:column;gap:1rem;font-size:.875rem;line-height:1.7;color:rgba(0,230,65,.7)}
+.manifesto-p .hl2{color:var(--green-bright)}
+.facts{margin-top:2rem;border-top:1px solid var(--b15);border-bottom:1px solid var(--b15)}
+.facts div{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.5rem 0;border-bottom:1px solid var(--b15)}
+.facts div:last-child{border-bottom:none}
+.facts dt{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:rgba(0,230,65,.45)}
+.facts dd{font-size:.875rem;color:rgba(0,230,65,.85)}
+.facts div>*,.meta div>*{min-width:0}
+.facts dd,.meta dd{overflow-wrap:anywhere}
+.skills-cmd{font-size:.75rem;color:rgba(0,230,65,.5)}
+.skills{margin-top:1.5rem;display:flex;flex-direction:column;gap:1.25rem}
+.skill-head{display:flex;align-items:baseline;justify-content:space-between;font-size:.875rem}
+.skill-head b{color:var(--green);font-weight:400}
+.skill-head span{font-size:.7rem;color:rgba(0,230,65,.45)}
+.skill-bar{margin-top:.5rem;height:16px;border:1px solid rgba(0,230,65,.3);background:var(--deep)}
+.skill-bar i{display:block;height:100%;background:rgba(0,230,65,.7);box-shadow:0 0 12px rgba(0,230,65,.35)}
+.skills-note{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--b15);font-size:.7rem;color:rgba(0,230,65,.4)}
+.glossary{margin-top:1.5rem;border:1px solid rgba(255,176,0,.3);background:rgba(255,176,0,.05);padding:1.5rem}
+@media(min-width:640px){.glossary{padding:2rem}}
+.glossary .g-title{font-size:.75rem;color:rgba(255,176,0,.7)}
+.glossary p{margin-top:1rem;font-size:.875rem;line-height:1.7;color:rgba(0,230,65,.75)}
+.glossary .def{color:var(--amber)}
+.glossary .pos{color:rgba(0,230,65,.5)}
+
+/* ============ footer ============ */
+footer{position:relative;z-index:10;margin-top:auto;border-top:1px solid var(--b20);background:rgba(1,5,2,.95)}
+.foot-inner{max-width:72rem;margin:0 auto;padding:3rem 1rem}
+@media(min-width:640px){.foot-inner{padding:3rem 1.5rem}}
+.foot-top{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:2rem}
+@media(min-width:768px){.foot-top{flex-direction:row;align-items:center}}
+.foot-logo{font-family:var(--fd);font-size:1.5rem;color:var(--green)}
+.foot-logo .at{color:var(--b60)}
+.foot-logo .prompt{color:var(--amber)}
+.foot-tag{margin-top:.5rem;font-size:.75rem;color:rgba(0,230,65,.5)}
+.foot-links{list-style:none;display:flex;flex-direction:column;gap:.75rem}
+.foot-links a{display:inline-flex;min-height:36px;align-items:center;gap:.5rem;font-size:.875rem;color:rgba(0,230,65,.7);text-decoration:none}
+.foot-links a:hover{color:var(--green-bright)}
+.foot-bottom{margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--b15);display:flex;flex-direction:column;gap:.5rem}
+@media(min-width:640px){.foot-bottom{flex-direction:row;align-items:center;justify-content:space-between}}
+.foot-bottom p{font-size:.7rem;color:rgba(0,230,65,.4)}
+
+/* ============ achievement toast ============ */
+#achievement{position:fixed;bottom:1rem;right:1rem;z-index:110;display:flex;width:calc(100% - 2rem);max-width:20rem;flex-direction:column;gap:.5rem;pointer-events:none}
+#ach-card{display:flex;align-items:center;gap:.75rem;border:1px solid rgba(255,176,0,.7);background:rgba(10,7,2,.95);padding:.75rem 1rem;box-shadow:0 0 30px rgba(255,176,0,.25);backdrop-filter:blur(2px)}
+#ach-card[hidden]{display:none}
+#ach-card .ic{width:1.25rem;height:1.25rem;color:var(--amber)}
+.ach-title{font-size:.6rem;text-transform:uppercase;letter-spacing:.2em;color:rgba(255,176,0,.7)}
+.ach-text{margin-top:.125rem;font-size:.75rem;line-height:1.4;color:var(--amber)}
+@keyframes achievement-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.anim-ach{animation:achievement-in 350ms cubic-bezier(.2,.8,.3,1.2) both}
+
+/* ============ the void (sudo rm -rf /) ============ */
+#void{position:fixed;inset:0;z-index:120;display:none}
+#void.on{display:block}
+#void-black{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .5s}
+#void.black-on #void-black{opacity:1}
+#void-flash{position:absolute;inset:0;background:#fff;opacity:0}
+@keyframes egg-flash{0%{opacity:.85}100%{opacity:0}}
+#void-flash.flashing{animation:egg-flash 450ms ease-out forwards}
+#void-dialog{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;padding:0 1.5rem;text-align:center;font-family:var(--fd);transition:opacity 2s ease-in;pointer-events:none}
+#void-dialog.fade-out{opacity:0}
+.vd-big{font-size:clamp(1.75rem,6vw,2.4rem);color:var(--green)}
+.vd-med{font-size:clamp(1.05rem,4vw,1.3rem);color:rgba(0,230,65,.8)}
+.vd-dim{font-size:1.05rem;color:rgba(0,230,65,.35)}
+#void-dialog p{display:flex;align-items:center}
+#void-media{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem;opacity:0;transition:opacity 2.5s ease-out}
+#void-media.show{display:flex}
+#void-media.visible{opacity:1}
+#void-video{max-height:55vh;max-width:85vw;border:1px solid var(--b25);object-fit:contain;box-shadow:0 0 60px rgba(0,230,65,.15);background:#000}
+#void-exit{display:inline-flex;min-height:44px;align-items:center;border:1px solid var(--green);background:rgba(0,230,65,.05);padding:.75rem 2rem;font-family:var(--fd);font-size:1.25rem;color:var(--green);opacity:0;pointer-events:none;transition:opacity .7s,background-color .3s,color .3s,box-shadow .3s}
+#void-exit.visible{opacity:1;pointer-events:auto}
+#void-exit:hover{background:var(--green);color:#020703;box-shadow:0 0 30px rgba(0,230,65,.5)}
+#void-exit:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+@keyframes breathe{0%,100%{box-shadow:0 0 12px rgba(0,230,65,.18)}50%{box-shadow:0 0 32px rgba(0,230,65,.45)}}
+#void-exit.visible{animation:breathe 2.6s ease-in-out infinite}
+#void-skip{position:absolute;bottom:2rem;left:0;right:0;text-align:center;font-size:.6rem;color:rgba(0,230,65,.25)}
+#void-skip.off{display:none}
+
+/* ============ CRT power off/on ============ */
+@keyframes crt-off{
+  0%{transform:scale(1,1);filter:brightness(1);opacity:1}
+  55%{transform:scale(1,.006);filter:brightness(2.2);opacity:1}
+  80%{transform:scale(.35,.004);filter:brightness(3.5);opacity:1}
+  100%{transform:scale(0,.002);filter:brightness(5);opacity:0}
 }
-
-html,
-body {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    overflow: hidden;
+.crt-off{animation:crt-off 700ms cubic-bezier(.6,0,.9,.4) forwards}
+@keyframes crt-on{
+  0%{transform:scale(0,.002);filter:brightness(5);opacity:.6}
+  30%{transform:scale(.5,.004);filter:brightness(4);opacity:1}
+  55%{transform:scale(1,.006);filter:brightness(3)}
+  100%{transform:scale(1,1);filter:brightness(1)}
 }
+.crt-on{animation:crt-on 700ms cubic-bezier(.2,.8,.3,1) forwards}
 
-body {
-    background: #008080;
-    color: #000;
-    font-size: 11px;
+/* ============ konami: VIBECODER MODE ============ */
+@keyframes hue-cycle{to{filter:hue-rotate(360deg)}}
+html.vibecoder .glow{animation:hue-cycle 8s linear infinite}
 
-    user-select: none;
-    -webkit-user-select: none;
+/* ============ reduced motion ============ */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .cursor{animation:none}
+  .crt-off,.crt-on{animation-duration:30ms}
+  #void-exit.visible,html.vibecoder .glow,.anim-ach,.try-term .ic{animation:none}
+  .reveal{transition:none;opacity:1;transform:none}
 }
-
-
-/* =========================================================
-   CLASSIC WINDOWS BUTTON
-   ========================================================= */
-
-.win-button {
-    min-width: 75px;
-    height: 23px;
-
-    padding: 2px 10px;
-
-    background: #c0c0c0;
-    color: #000;
-
-    border-top: 2px solid #fff;
-    border-left: 2px solid #fff;
-    border-right: 2px solid #404040;
-    border-bottom: 2px solid #404040;
-
-    cursor: pointer;
-
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    font-size: 11px;
-
-    text-decoration: none;
-
-    vertical-align: middle;
-}
-
-.win-button:hover {
-    background: #d0d0d0;
-}
-
-.win-button:active {
-    border-top: 2px solid #404040;
-    border-left: 2px solid #404040;
-    border-right: 2px solid #fff;
-    border-bottom: 2px solid #fff;
-}
-
-
-/* =========================================================
-   DESKTOP
-   ========================================================= */
-
-#desktop {
-    position: absolute;
-
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 28px;
-
-    overflow: hidden;
-}
-
-
-/* =========================================================
-   DESKTOP ICONS
-   ========================================================= */
-
-.desktop-icon {
-    position: absolute;
-
-    width: 110px;
-
-    padding: 5px;
-
-    text-align: center;
-
-    color: white;
-
-    cursor: default;
-}
-
-.desktop-icon img {
-    width: 48px;
-    height: 48px;
-
-    display: block;
-
-    margin: 0 auto 5px;
-
-    object-fit: contain;
-}
-
-.desktop-icon span {
-    display: inline;
-
-    padding: 1px 2px;
-}
-
-.desktop-icon:hover span {
-    background: #000080;
-}
-
-
-/* =========================================================
-   WINDOWS
-   ========================================================= */
-
-.window {
-    position: absolute;
-
-    background: #c0c0c0;
-
-    border-top: 2px solid #fff;
-    border-left: 2px solid #fff;
-    border-right: 2px solid #404040;
-    border-bottom: 2px solid #404040;
-
-    box-shadow: 1px 1px 0 #000;
-
-    min-width: 300px;
-    min-height: 150px;
-
-    max-width: calc(100vw - 10px);
-    max-height: calc(100vh - 38px);
-
-    resize: both;
-
-    overflow: hidden;
-
-    z-index: 10;
-}
-
-
-/* =========================================================
-   RESIZE HANDLE
-   ========================================================= */
-
-.window::-webkit-resizer {
-    background:
-        linear-gradient(
-            135deg,
-            transparent 0px,
-            transparent 3px,
-            #404040 3px,
-            #404040 4px,
-            transparent 4px,
-            transparent 7px,
-            #404040 7px,
-            #404040 8px,
-            transparent 8px
-        );
-}
-
-
-/* =========================================================
-   MAXIMIZED WINDOW
-   ========================================================= */
-
-.window.maximized {
-    left: 0 !important;
-    top: 0 !important;
-
-    width: 100vw !important;
-    height: calc(100vh - 28px) !important;
-
-    max-width: none !important;
-    max-height: none !important;
-
-    resize: none;
-
-    transform: none !important;
-}
-
-
-/* =========================================================
-   TITLE BAR
-   ========================================================= */
-
-.titlebar {
-    height: 20px;
-
-    margin: 2px 2px 0;
-
-    display: flex;
-
-    align-items: center;
-
-    padding-left: 4px;
-
-    background: #000080;
-
-    color: white;
-
-    font-weight: bold;
-
-    cursor: move;
-
-    user-select: none;
-    -webkit-user-select: none;
-}
-
-.title-icon {
-    width: 18px;
-    height: 18px;
-
-    display: flex;
-
-    align-items: center;
-    justify-content: center;
-
-    margin-right: 3px;
-}
-
-.title-icon img {
-    width: 16px;
-    height: 16px;
-
-    object-fit: contain;
-}
-
-.title-text {
-    flex: 1;
-
-    overflow: hidden;
-
-    white-space: nowrap;
-
-    text-overflow: ellipsis;
-}
-
-
-/* =========================================================
-   WINDOW CONTROLS
-   ========================================================= */
-
-.window-controls {
-    display: flex;
-
-    gap: 2px;
-
-    margin-right: 2px;
-}
-
-.window-control {
-    width: 16px;
-    height: 14px;
-
-    padding: 0;
-
-    background: #c0c0c0;
-
-    border-top: 1px solid #fff;
-    border-left: 1px solid #fff;
-    border-right: 1px solid #404040;
-    border-bottom: 1px solid #404040;
-
-    color: #000;
-
-    font-family: Arial, sans-serif;
-
-    font-size: 10px;
-
-    font-weight: bold;
-
-    line-height: 10px;
-
-    cursor: pointer;
-}
-
-.window-control:active {
-    border-top: 1px solid #404040;
-    border-left: 1px solid #404040;
-    border-right: 1px solid #fff;
-    border-bottom: 1px solid #fff;
-}
-
-
-/* =========================================================
-   MENU BAR
-   ========================================================= */
-
-.menu-bar {
-    height: 21px;
-
-    display: flex;
-
-    align-items: center;
-
-    padding-left: 3px;
-
-    border-bottom: 1px solid #808080;
-}
-
-.menu {
-    padding: 3px 8px;
-
-    cursor: pointer;
-}
-
-.menu:hover {
-    background: #000080;
-    color: white;
-}
-
-
-/* =========================================================
-   WINDOW CONTENT
-   ========================================================= */
-
-.window-content {
-    padding: 10px;
-
-    overflow: auto;
-}
-
-
-/* =========================================================
-   INSET PANEL
-   ========================================================= */
-
-.inset {
-    background: #fff;
-
-    border-top: 2px solid #808080;
-    border-left: 2px solid #808080;
-    border-right: 2px solid #fff;
-    border-bottom: 2px solid #fff;
-
-    padding: 10px;
-}
-
-
-/* =========================================================
-   STATUS BAR
-   ========================================================= */
-
-.statusbar {
-    position: absolute;
-
-    left: 3px;
-    right: 3px;
-    bottom: 3px;
-
-    height: 19px;
-
-    display: flex;
-
-    align-items: center;
-
-    padding-left: 5px;
-
-    border-top: 1px solid #808080;
-    border-left: 1px solid #808080;
-    border-right: 1px solid #fff;
-    border-bottom: 1px solid #fff;
-
-    background: #c0c0c0;
-}
-
-
-/* =========================================================
-   SOFTWARE ITEMS
-   ========================================================= */
-
-.software {
-    background: #fff;
-
-    border-top: 2px solid #808080;
-    border-left: 2px solid #808080;
-    border-right: 2px solid #fff;
-    border-bottom: 2px solid #fff;
-
-    padding: 8px;
-
-    margin-bottom: 8px;
-
-    display: flex;
-
-    align-items: center;
-
-    gap: 10px;
-}
-
-.software-icon {
-    width: 48px;
-    height: 48px;
-
-    flex-shrink: 0;
-
-    display: flex;
-
-    align-items: center;
-    justify-content: center;
-}
-
-.software-icon img {
-    width: 46px;
-    height: 46px;
-
-    object-fit: contain;
-}
-
-.software-info {
-    flex: 1;
-
-    min-width: 0;
-}
-
-.software-info b {
-    font-size: 13px;
-}
-
-.software-info p {
-    margin: 4px 0 0;
-}
-
-
-/* =========================================================
-   DIALOG BUTTONS
-   ========================================================= */
-
-.dialog-buttons {
-    display: flex;
-
-    justify-content: flex-end;
-
-    gap: 7px;
-
-    margin-top: 12px;
-}
-
-
-/* =========================================================
-   JSPAINt
-   ========================================================= */
-
-#paint-window {
-    width: 900px;
-    height: 680px;
-
-    left: 100px;
-    top: 50px;
-
-    display: none;
-
-    z-index: 100;
-}
-
-#paint-frame {
-    width: 100%;
-
-    height: calc(100% - 41px);
-
-    border: 0;
-
-    display: block;
-
-    background: white;
-}
-
-#paint-window.maximized #paint-frame {
-    height: calc(100% - 41px);
-}
-
-
-/* =========================================================
-   WELCOME WINDOW
-   ========================================================= */
-
-#welcome-window {
-    width: 680px;
-
-    left: 50%;
-    top: 50%;
-
-    transform: translate(-50%, -50%);
-}
-
-
-/* =========================================================
-   88x31 BUTTONS
-   ========================================================= */
-
-#web-buttons {
-    position: absolute;
-
-    left: 50%;
-    bottom: 38px;
-
-    transform: translateX(-50%);
-
-    width: min(100%, 700px);
-
-    display: flex;
-
-    align-items: center;
-    justify-content: center;
-
-    flex-wrap: wrap;
-
-    gap: 4px;
-
-    padding: 4px;
-}
-
-#web-buttons img {
-    width: 88px;
-    height: 31px;
-
-    object-fit: contain;
-}
-
-#web-buttons a {
-    display: block;
-
-    width: 88px;
-    height: 31px;
-}
-
-#web-buttons a:hover {
-    outline: 1px dotted white;
-}
-
-
-/* =========================================================
-   TASKBAR
-   ========================================================= */
-
-#taskbar {
-    position: fixed;
-
-    left: 0;
-    right: 0;
-    bottom: 0;
-
-    height: 28px;
-
-    background: #c0c0c0;
-
-    border-top: 2px solid #fff;
-
-    display: flex;
-
-    align-items: center;
-
-    padding: 2px;
-
-    z-index: 999999;
-}
-
-#start-button {
-    height: 23px;
-
-    min-width: 72px;
-
-    font-weight: bold;
-}
-
-#task-buttons {
-    flex: 1;
-
-    height: 23px;
-
-    display: flex;
-
-    gap: 3px;
-
-    margin-left: 4px;
-}
-
-.task-button {
-    min-width: 150px;
-    max-width: 220px;
-
-    height: 23px;
-
-    background: #c0c0c0;
-
-    border-top: 2px solid #fff;
-    border-left: 2px solid #fff;
-    border-right: 2px solid #404040;
-    border-bottom: 2px solid #404040;
-
-    text-align: left;
-
-    padding-left: 6px;
-
-    overflow: hidden;
-
-    white-space: nowrap;
-
-    text-overflow: ellipsis;
-
-    cursor: pointer;
-}
-
-#clock {
-    min-width: 70px;
-
-    height: 23px;
-
-    display: flex;
-
-    align-items: center;
-    justify-content: center;
-
-    border-top: 2px solid #808080;
-    border-left: 2px solid #808080;
-    border-right: 2px solid #fff;
-    border-bottom: 2px solid #fff;
-}
-
-
-/* =========================================================
-   START MENU
-   ========================================================= */
-
-#start-menu {
-    position: fixed;
-
-    left: 2px;
-    bottom: 27px;
-
-    width: 280px;
-
-    display: none;
-
-    background: #c0c0c0;
-
-    border-top: 2px solid #fff;
-    border-left: 2px solid #fff;
-    border-right: 2px solid #404040;
-    border-bottom: 2px solid #404040;
-
-    z-index: 999999;
-}
-
-.start-banner {
-    position: absolute;
-
-    left: 0;
-    top: 0;
-    bottom: 0;
-
-    width: 25px;
-
-    background: #808080;
-
-    writing-mode: vertical-rl;
-
-    transform: rotate(180deg);
-
-    color: white;
-
-    font-size: 18px;
-
-    font-weight: bold;
-
-    padding: 8px 3px;
-}
-
-.start-content {
-    margin-left: 25px;
-}
-
-.start-item {
-    min-height: 44px;
-
-    display: flex;
-
-    align-items: center;
-
-    padding: 5px 10px;
-
-    cursor: pointer;
-}
-
-.start-item:hover {
-    background: #000080;
-
-    color: white;
-}
-
-.start-icon {
-    width: 35px;
-    height: 35px;
-
-    display: flex;
-
-    align-items: center;
-    justify-content: center;
-
-    margin-right: 5px;
-}
-
-.start-icon img {
-    width: 30px;
-    height: 30px;
-
-    object-fit: contain;
-}
-
-.start-separator {
-    height: 1px;
-
-    margin: 3px 5px;
-
-    border-top: 1px solid #808080;
-
-    border-bottom: 1px solid #fff;
-}
-
-
-/* =========================================================
-   MOBILE
-   ========================================================= */
-
-@media (max-width: 700px) {
-
-    #welcome-window {
-        width: calc(100% - 20px);
-
-        max-height: calc(100% - 40px);
-
-        overflow: hidden;
-    }
-
-    #paint-window {
-        left: 5px;
-        top: 5px;
-
-        width: calc(100% - 10px);
-
-        height: calc(100% - 35px);
-    }
-
-    .task-button {
-        min-width: 80px;
-    }
-
-    .software {
-        flex-wrap: wrap;
-    }
-
-}
-
 </style>
+<noscript><style>#boot{display:none}.reveal{opacity:1;transform:none}</style></noscript>
 </head>
-
-
 <body>
 
-
-<!-- =========================================================
-     DESKTOP
-     ========================================================= -->
-
-<div id="desktop">
-
-
-    <!-- =====================================================
-         MINEOPTIPORT ICON
-         ===================================================== -->
-
-    <div
-        class="desktop-icon"
-        style="left:15px;top:15px;"
-        ondblclick="openWindow('mineopti-window')"
-    >
-
-        <img
-            src="https://www.rw-designer.com/icon-image/5547-256x256x32.png"
-            alt="MineOptiPort"
-        >
-
-        <span>MineOptiPort</span>
-
-    </div>
-
-
-    <!-- =====================================================
-         CMATRIX ICON
-         ===================================================== -->
-
-    <div
-        class="desktop-icon"
-        style="left:15px;top:110px;"
-        ondblclick="openWindow('cmatrix-window')"
-    >
-
-        <img
-            src="https://itsfoss.com/content/images/2023/10/Cmatrix.gif"
-            alt="Windows CMatrix"
-        >
-
-        <span>Windows CMatrix</span>
-
-    </div>
-
-
-    <!-- =====================================================
-         WINDOWS G ICON
-         ===================================================== -->
-
-    <div
-        class="desktop-icon"
-        style="left:15px;top:205px;"
-        ondblclick="openWindow('windowsg-window')"
-    >
-
-        <img
-            src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Microsoft_Windows_3.1x_logo_with_wordmark.svg/500px-Microsoft_Windows_3.1x_logo_with_wordmark.svg.png"
-            alt="Windows 3.1"
-        >
-
-        <span>WindowsG 3.11</span>
-
-    </div>
-
-
-    <!-- =====================================================
-         JSPAINT ICON
-         ===================================================== -->
-
-    <div
-        class="desktop-icon"
-        style="left:15px;top:300px;"
-        ondblclick="openWindow('paint-window')"
-    >
-
-        <img
-            src="https://jspaint.app/images/icons/jspaint.svg"
-            alt="JSPaint"
-        >
-
-        <span>JSPaint</span>
-
-    </div>
-
-
-    <!-- =====================================================
-         WELCOME WINDOW
-         ===================================================== -->
-
-    <div
-        class="window"
-        id="welcome-window"
-    >
-
-        <div class="titlebar">
-
-            <div class="title-icon">
-
-                <img
-                    src="https://www.rw-designer.com/icon-image/5547-256x256x32.png"
-                    alt=""
-                >
-
-            </div>
-
-            <div class="title-text">
-                Microwave's Software
-            </div>
-
-            <div class="window-controls">
-
-                <button
-                    class="window-control"
-                    onclick="minimizeWindow('welcome-window')"
-                >_</button>
-
-                <button
-                    class="window-control"
-                    onclick="toggleMaximize('welcome-window')"
-                >□</button>
-
-                <button
-                    class="window-control"
-                    onclick="closeWindow('welcome-window')"
-                >×</button>
-
-            </div>
-
-        </div>
-
-
-        <div class="menu-bar">
-
-            <div class="menu">File</div>
-            <div class="menu">Edit</div>
-            <div class="menu">View</div>
-            <div class="menu">Help</div>
-
-        </div>
-
-
-        <div class="window-content">
-
-            <div class="inset">
-
-                <h2 style="margin-top:0;">
-                    Microwave's Software
-                </h2>
-
-                <p>
-                    Welcome to Microwave's software collection.
-                </p>
-
-                <p>
-                    Choose something to download.
-                </p>
-
-                <hr>
-
-
-                <!-- =================================================
-                     MINEOPTIPORT
-                     ================================================= -->
-
-                <div class="software">
-
-                    <div class="software-icon">
-
-                        <img
-                            src="https://www.rw-designer.com/icon-image/5547-256x256x32.png"
-                            alt="MineOptiPort"
-                        >
-
-                    </div>
-
-                    <div class="software-info">
-
-                        <b>MineOptiPort</b>
-
-                        <p>
-                            Portable Minecraft 1.8.8 launcher.
-                        </p>
-
-                    </div>
-
-                    <a
-                        class="win-button"
-                        href="https://filebin.net/ttcrhkzsekye233w/MineOptiPort1.8.8.7z"
-                        download
-                    >
-                        Download
-                    </a>
-
-                </div>
-
-
-                <!-- =================================================
-                     CMATRIX
-                     ================================================= -->
-
-                <div class="software">
-
-                    <div class="software-icon">
-
-                        <img
-                            src="https://itsfoss.com/content/images/2023/10/Cmatrix.gif"
-                            alt="Windows CMatrix"
-                        >
-
-                    </div>
-
-                    <div class="software-info">
-
-                        <b>Windows CMatrix</b>
-
-                        <p>
-                            Matrix-style terminal effect for Windows.
-                        </p>
-
-                    </div>
-
-                    <a
-                        class="win-button"
-                        href="https://github.com/icreaterandomapps/cmatrix-windows/releases/download/1.0/CMatrixSetup.exe"
-                        download
-                    >
-                        Download
-                    </a>
-
-                </div>
-
-
-                <!-- =================================================
-                     WINDOWS G
-                     ================================================= -->
-
-                <div class="software">
-
-                    <div class="software-icon">
-
-                        <img
-                            src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Microsoft_Windows_3.1x_logo_with_wordmark.svg/500px-Microsoft_Windows_3.1x_logo_with_wordmark.svg.png"
-                            alt="WindowsG 3.11"
-                        >
-
-                    </div>
-
-                    <div class="software-info">
-
-                        <b>WindowsG 3.11 Hotfix</b>
-
-                        <p>
-                            Windows 3.11 virtual machine image.
-                        </p>
-
-                    </div>
-
-                    <a
-                        class="win-button"
-                        href="https://file.garden/anOZdBOaHBQsSVb8/WindosG3.11HOTFIX.ova"
-                        download
-                    >
-                        Download
-                    </a>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <div class="statusbar">
-            3 programs available.
-        </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         MINEOPTIPORT WINDOW
-         ========================================================= -->
-
-    <div
-        class="window"
-        id="mineopti-window"
-        style="
-            width:500px;
-            height:330px;
-            left:230px;
-            top:120px;
-            display:none;
-        "
-    >
-
-        <div class="titlebar">
-
-            <div class="title-text">
-                MineOptiPort
-            </div>
-
-            <div class="window-controls">
-
-                <button
-                    class="window-control"
-                    onclick="minimizeWindow('mineopti-window')"
-                >_</button>
-
-                <button
-                    class="window-control"
-                    onclick="toggleMaximize('mineopti-window')"
-                >□</button>
-
-                <button
-                    class="window-control"
-                    onclick="closeWindow('mineopti-window')"
-                >×</button>
-
-            </div>
-
-        </div>
-
-
-        <div class="window-content">
-
-            <div class="inset">
-
-                <h3>
-                    MineOptiPort
-                </h3>
-
-                <p>
-                    Portable Minecraft 1.8.8 launcher.
-                </p>
-
-                <p>
-                    Everything stays together in the
-                    portable folder.
-                </p>
-
-            </div>
-
-
-            <div class="dialog-buttons">
-
-                <a
-                    class="win-button"
-                    href="https://filebin.net/ttcrhkzsekye233w/MineOptiPort1.8.8.7z"
-                    download
-                >
-                    Download
-                </a>
-
-                <button
-                    class="win-button"
-                    onclick="closeWindow('mineopti-window')"
-                >
-                    Close
-                </button>
-
-            </div>
-
-        </div>
-
-
-        <div class="statusbar">
-            MineOptiPort ready.
-        </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         CMATRIX WINDOW
-         ========================================================= -->
-
-    <div
-        class="window"
-        id="cmatrix-window"
-        style="
-            width:500px;
-            height:300px;
-            left:280px;
-            top:190px;
-            display:none;
-        "
-    >
-
-        <div class="titlebar">
-
-            <div class="title-text">
-                Windows CMatrix
-            </div>
-
-            <div class="window-controls">
-
-                <button
-                    class="window-control"
-                    onclick="minimizeWindow('cmatrix-window')"
-                >_</button>
-
-                <button
-                    class="window-control"
-                    onclick="toggleMaximize('cmatrix-window')"
-                >□</button>
-
-                <button
-                    class="window-control"
-                    onclick="closeWindow('cmatrix-window')"
-                >×</button>
-
-            </div>
-
-        </div>
-
-
-        <div class="window-content">
-
-            <div class="inset">
-
-                <h3>
-                    Windows CMatrix
-                </h3>
-
-                <p>
-                    Matrix-style terminal effect for Windows.
-                </p>
-
-            </div>
-
-
-            <div class="dialog-buttons">
-
-                <a
-                    class="win-button"
-                    href="https://github.com/icreaterandomapps/cmatrix-windows/releases/download/1.0/CMatrixSetup.exe"
-                    download
-                >
-                    Download
-                </a>
-
-                <button
-                    class="win-button"
-                    onclick="closeWindow('cmatrix-window')"
-                >
-                    Close
-                </button>
-
-            </div>
-
-        </div>
-
-
-        <div class="statusbar">
-            Windows CMatrix ready.
-        </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         WINDOWS G WINDOW
-         ========================================================= -->
-
-    <div
-        class="window"
-        id="windowsg-window"
-        style="
-            width:540px;
-            height:350px;
-            left:320px;
-            top:150px;
-            display:none;
-        "
-    >
-
-        <div class="titlebar">
-
-            <div class="title-text">
-                WindowsG 3.11 Hotfix
-            </div>
-
-            <div class="window-controls">
-
-                <button
-                    class="window-control"
-                    onclick="minimizeWindow('windowsg-window')"
-                >_</button>
-
-                <button
-                    class="window-control"
-                    onclick="toggleMaximize('windowsg-window')"
-                >□</button>
-
-                <button
-                    class="window-control"
-                    onclick="closeWindow('windowsg-window')"
-                >×</button>
-
-            </div>
-
-        </div>
-
-
-        <div class="window-content">
-
-            <div class="inset">
-
-                <div
-                    style="
-                        display:flex;
-                        align-items:center;
-                        gap:12px;
-                        margin-bottom:10px;
-                    "
-                >
-
-                    <img
-                        src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Microsoft_Windows_3.1x_logo_with_wordmark.svg/500px-Microsoft_Windows_3.1x_logo_with_wordmark.svg.png"
-                        alt="Windows 3.1"
-                        style="
-                            width:90px;
-                            max-height:60px;
-                            object-fit:contain;
-                        "
-                    >
-
-                    <div>
-
-                        <b>
-                            WindowsG 3.11 Hotfix
-                        </b>
-
-                        <br>
-
-                        Virtual machine image
-
-                    </div>
-
-                </div>
-
-
-                <p>
-                    A Windows 3.11 virtual machine image.
-                </p>
-
-                <p>
-                    Download the OVA and import it into
-                    VirtualBox or another compatible
-                    virtualization program.
-                </p>
-
-            </div>
-
-
-            <div class="dialog-buttons">
-
-                <a
-                    class="win-button"
-                    href="https://file.garden/anOZdBOaHBQsSVb8/WindosG3.11HOTFIX.ova"
-                    download
-                >
-                    Download
-                </a>
-
-                <button
-                    class="win-button"
-                    onclick="closeWindow('windowsg-window')"
-                >
-                    Close
-                </button>
-
-            </div>
-
-        </div>
-
-
-        <div class="statusbar">
-            WindowsG 3.11 Hotfix.
-        </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         JSPAINT WINDOW
-         ========================================================= -->
-
-    <div
-        class="window"
-        id="paint-window"
-    >
-
-        <div class="titlebar">
-
-            <div class="title-icon">
-
-                <img
-                    src="https://jspaint.app/images/icons/jspaint.svg"
-                    alt=""
-                >
-
-            </div>
-
-            <div class="title-text">
-                JSPaint
-            </div>
-
-            <div class="window-controls">
-
-                <button
-                    class="window-control"
-                    onclick="minimizeWindow('paint-window')"
-                >_</button>
-
-                <button
-                    class="window-control"
-                    onclick="toggleMaximize('paint-window')"
-                >□</button>
-
-                <button
-                    class="window-control"
-                    onclick="closeWindow('paint-window')"
-                >×</button>
-
-            </div>
-
-        </div>
-
-
-        <div class="menu-bar">
-
-            <div class="menu">File</div>
-            <div class="menu">Edit</div>
-            <div class="menu">View</div>
-            <div class="menu">Image</div>
-            <div class="menu">Help</div>
-
-        </div>
-
-
-        <iframe
-            id="paint-frame"
-            src="https://jspaint.app/"
-            title="JSPaint"
-        ></iframe>
-
-
-        <div class="statusbar">
-            JSPaint
-        </div>
-
-    </div>
-
-
-    <!-- =========================================================
-         BADGES
-         ========================================================= -->
-
-    <div id="web-buttons">
-
-
-        <img
-            src="https://jae.gg/images/buttons/png.png"
-            onerror="this.parentNode.removeChild(this)"
-            alt="PNG"
-        >
-
-
-        <img
-            src="https://jae.gg/images/buttons/webp.gif"
-            alt="WebP"
-        >
-
-
-        <a
-            href="https://webamp.org/"
-            target="_blank"
-            rel="noopener"
-        >
-
-            <img
-                src="https://jspaint.app/images/88x31/collected/winamp.gif"
-                width="88"
-                height="31"
-                alt="Winamp"
-            >
-
-        </a>
-
-
-        <a
-            href="https://github.com/icreaterandomapps"
-            target="_blank"
-            rel="noopener"
-        >
-
-            <img
-                src="https://jspaint.app/images/88x31/collected/github-check.gif"
-                width="88"
-                height="31"
-                alt="Check out my GitHub!"
-            >
-
-        </a>
-
-
-        <a
-            href="https://98.js.org"
-            target="_blank"
-            rel="noopener"
-        >
-
-            <img
-                src="https://jspaint.app/images/88x31/custom/98.js.org-88x31.png"
-                width="88"
-                height="31"
-                alt="98.JS"
-            >
-
-        </a>
-
-
-        <a
-            href="https://jspaint.app"
-            target="_blank"
-            rel="noopener"
-        >
-
-            <img
-                src="https://jspaint.app/images/88x31/custom/jspaint-button-88x31.png"
-                width="88"
-                height="31"
-                alt="JS Paint"
-            >
-
-        </a>
-
-
-        <img
-            src="https://jspaint.app/images/88x31/custom/windows-7-vs-11.png"
-            width="88"
-            height="31"
-            alt="Windows 7 is still better than Windows 11"
-        >
-
-    </div>
-
+<!-- ======== svg icon sprite ======== -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+  <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+</svg>
+
+<!-- ======== boot sequence ======== -->
+<div id="boot" role="status" aria-label="Boot sequence">
+  <div class="boot-inner">
+    <pre id="boot-lines"></pre>
+    <p class="boot-skip">[ press any key or click to skip ]</p>
+  </div>
 </div>
 
+<!-- ======== everything that dies when you sudo rm -rf / ======== -->
+<div id="crt-wrap">
+  <canvas id="matrix" aria-hidden="true"></canvas>
+  <div class="crt-overlay" aria-hidden="true"></div>
+  <div class="crt-vignette" aria-hidden="true"></div>
+  <div id="scrollbar" aria-hidden="true"></div>
 
-<!-- =========================================================
-     START MENU
-     ========================================================= -->
+  <header id="nav">
+    <nav class="wrap nav-inner" aria-label="Main navigation">
+      <a href="#top" class="logo glow">icra<span class="at">@</span>web<span class="prompt">:~$</span></a>
+      <div class="nav-right">
+        <ul class="nav-links">
+          <li><a href="#projects"><span class="dotpref">./</span>projects</a></li>
+          <li><a href="#memorial"><span class="dotpref">./</span>memorial</a></li>
+          <li><a href="#terminal"><span class="dotpref">./</span>terminal</a></li>
+          <li><a href="#about"><span class="dotpref">./</span>about</a></li>
+        </ul>
+        <a class="gh-btn" href="https://github.com/icreaterandomapps" target="_blank" rel="noopener noreferrer">
+          <svg class="ic"><use href="#i-github"/></svg><span class="gh-label">github</span>
+        </a>
+      </div>
+    </nav>
+  </header>
 
-<div id="start-menu">
+  <main style="display:flex;flex-direction:column;flex:1">
 
-    <div class="start-banner">
-        Microwave
+    <!-- ======== hero ======== -->
+    <section id="top" class="sec" aria-label="Introduction">
+      <p class="whoami"><span class="dollar">$</span> whoami</p>
+      <h1 class="title glow">icreaterandomapps</h1>
+      <p class="type-line" aria-label="tagline"><span class="gt">&gt;</span><span id="typed"></span><span class="cursor" aria-hidden="true"></span></p>
+      <p class="hero-blurb">17 public repos of operating systems, emulators, tiny Windows experiments and terminal toys — coded in Iran, shipped by vibes.</p>
+      <div class="hero-cta">
+        <a class="btn" href="#projects"><svg class="ic"><use href="#i-folder"/></svg>view projects</a>
+        <a class="btn btn-ghost" href="https://github.com/icreaterandomapps" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#i-github"/></svg>github/icreaterandomapps</a>
+      </div>
+      <dl class="stats">
+        <div class="stat"><dd><b class="glow">17</b></dd><dt class="sr-only">public repos</dt><span>public repos</span></div>
+        <div class="stat"><dd><b class="glow">1</b></dd><dt class="sr-only">OS from scratch</dt><span>OS from scratch</span></div>
+        <div class="stat"><dd><b class="glow">4</b></dd><dt class="sr-only">languages</dt><span>languages</span></div>
+        <div class="stat"><dd><b class="glow">43 MB</b></dd><dt class="sr-only">smallest XP</dt><span>smallest XP</span></div>
+      </dl>
+      <a class="try-term" href="#terminal" aria-label="Scroll to interactive terminal">
+        <span>try the terminal</span>
+        <svg class="ic"><use href="#i-arrow-down"/></svg>
+      </a>
+    </section>
+
+    <!-- ======== flagship: PaperOS ======== -->
+    <section id="featured" class="sec" aria-label="Featured project">
+      <div class="sec-head reveal">
+        <p class="sec-cmd"><span class="dollar">$</span> cat /featured/flagship.txt</p>
+        <h2 class="sec-title glow">flagship project</h2>
+      </div>
+      <article class="win reveal" style="--d:.1s">
+        <div class="win-bar">
+          <span>C:\PAPEROS\readme.txt — Notepad</span>
+          <span class="win-dots" aria-hidden="true"><span>—</span><span>□</span><span class="x">×</span></span>
+        </div>
+        <div class="fp-body">
+          <div class="fp-head">
+            <h3 class="fp-name glow">PaperOS</h3>
+            <span class="badge badge-amber">v0.9</span>
+            <span class="badge badge-green">95.2% C</span>
+          </div>
+          <p class="fp-long">No Linux. No other OS base. No downloads. No toolchain beyond MinGW and Python — just a two-stage 16-bit BIOS bootloader, a 32-bit protected-mode C kernel, and a hand-rolled windowing system that boots straight to a retro desktop.</p>
+          <div class="feat-grid">
+            <div class="feat"><h4><svg class="ic"><use href="#i-cpu"/></svg>Two-stage BIOS bootloader</h4><p>16-bit boot with an 11-entry resolution picker and boot menu</p></div>
+            <div class="feat"><h4><svg class="ic"><use href="#i-cpu"/></svg>32-bit C kernel</h4><p>Flat protected-mode kernel with PIT millisecond timer driver</p></div>
+            <div class="feat"><h4><svg class="ic"><use href="#i-cpu"/></svg>VESA VBE 2.0 graphics</h4><p>8-bpp linear framebuffer up to 3840x2160</p></div>
+            <div class="feat"><h4><svg class="ic"><use href="#i-cpu"/></svg>Retro window manager</h4><p>Raised bevels, 3D title buttons, click-to-raise, minimize, close</p></div>
+            <div class="feat"><h4><svg class="ic"><use href="#i-cpu"/></svg>PAPEROSFS filesystem</h4><p>Custom FS on a 16 MiB IDE disk image with installer</p></div>
+            <div class="feat"><h4><svg class="ic"><use href="#i-cpu"/></svg>NE2000 network stack</h4><p>DHCP, ICMP, TCP/UDP/DNS and a text-only HTTP/1.0 browser</p></div>
+          </div>
+          <p class="apps-label">12 bundled apps:</p>
+          <ul class="apps">
+            <li>Terminal</li><li>Paint</li><li>Notepad</li><li>File Manager</li><li>Calculator</li><li>Settings</li><li>System Monitor</li><li>Internet Browser</li><li>Snake</li><li>Minesweeper</li><li>2048</li><li>Brick Drop</li>
+          </ul>
+          <div class="fp-foot">
+            <a class="btn" href="https://github.com/icreaterandomapps/PaperOS" target="_blank" rel="noopener noreferrer">view source on github<svg class="ic"><use href="#i-arrow-up-right"/></svg></a>
+            <p class="fp-note">boots on QEMU · floppy, ISO and installed-disk paths verified</p>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ======== all projects ======== -->
+    <section id="projects" class="sec" aria-label="Projects">
+      <div class="sec-head reveal">
+        <p class="sec-cmd"><span class="dollar">$</span> ls -la ~/projects/</p>
+        <h2 class="sec-title glow">all projects</h2>
+        <p class="sec-blurb">The full junk drawer of experiments: emulators, tiny operating systems, terminal toys and one legendary accidental deletion.</p>
+      </div>
+      <div class="grid">
+        <article class="card reveal">
+          <div class="card-bar"><span class="path">~/emuify</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">Emuify</h3><span class="card-lang">Python</span></div>
+            <p class="card-desc">Android emulator based on Google's REAL emulator. Compiled, so you don't even need Python installed.</p>
+            <ul class="tags"><li>#emulator</li><li>#android</li><li>#windows</li></ul>
+            <div class="card-foot"><span class="status st-active">active</span><a class="card-link" href="https://github.com/icreaterandomapps/Emuify" target="_blank" rel="noopener noreferrer">open repo<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+        <article class="card reveal" style="--d:.08s">
+          <div class="card-bar"><span class="path">~/xp43</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">XP43</h3><span class="card-lang">Batch</span></div>
+            <p class="card-desc">Windows XP but in just 43 MB. Yes, really.</p>
+            <ul class="tags"><li>#windows</li><li>#xp</li><li>#tiny</li><li>#retro</li></ul>
+            <div class="card-foot"><span class="status st-active">active</span><a class="card-link" href="https://github.com/icreaterandomapps/XP43" target="_blank" rel="noopener noreferrer">open repo<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+        <article class="card reveal" style="--d:.16s">
+          <div class="card-bar"><span class="path">~/cmatrix-windows</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">cmatrix-windows</h3><span class="card-lang">Batch</span></div>
+            <p class="card-desc">cmatrix for Windows! The classic terminal rain, no Linux required.</p>
+            <ul class="tags"><li>#terminal</li><li>#matrix</li><li>#retro</li></ul>
+            <div class="card-foot"><span class="status st-active">active</span><a class="card-link" href="https://github.com/icreaterandomapps/cmatrix-windows" target="_blank" rel="noopener noreferrer">open repo<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+        <article class="card reveal">
+          <div class="card-bar"><span class="path">~/mfile</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">mfile</h3><span class="card-lang">C++</span></div>
+            <p class="card-desc">A simple file manager written in C++.</p>
+            <ul class="tags"><li>#files</li><li>#cli</li><li>#native</li></ul>
+            <div class="card-foot"><span class="status st-active">active</span><a class="card-link" href="https://github.com/icreaterandomapps/mfile" target="_blank" rel="noopener noreferrer">open repo<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+        <article class="card reveal" style="--d:.08s">
+          <div class="card-bar"><span class="path">~/playmapscube</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">PlayMapsCube</h3><span class="card-lang">JavaScript</span></div>
+            <p class="card-desc">A playable web tribute to Google's Maps Cube experiment — served from a tiny local server (Python required, btw).</p>
+            <ul class="tags"><li>#web</li><li>#game</li><li>#browser</li></ul>
+            <div class="card-foot"><span class="status st-active">active</span><a class="card-link" href="https://github.com/icreaterandomapps/PlayMapsCube" target="_blank" rel="noopener noreferrer">open repo<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+        <article class="card reveal" style="--d:.16s">
+          <div class="card-bar"><span class="path">~/misc-files</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">misc-files</h3><span class="card-lang">Batch</span></div>
+            <p class="card-desc">Tools that got made without getting their own repos. The junk drawer, but useful.</p>
+            <ul class="tags"><li>#tools</li><li>#utilities</li></ul>
+            <div class="card-foot"><span class="status st-active">active</span><a class="card-link" href="https://github.com/icreaterandomapps/misc-files" target="_blank" rel="noopener noreferrer">open repo<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+        <article class="card scrapped reveal">
+          <div class="card-bar"><span class="path">~/mineoptiport</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">MineOptiPort</h3><span class="card-lang">Batch</span></div>
+            <p class="card-desc">1.8 OptiFine Minecraft launcher stuff. Lost to an accidental deletion — its story lives on below.</p>
+            <ul class="tags"><li>#minecraft</li><li>#optifine</li><li>#launcher</li><li>#rip</li></ul>
+            <div class="card-foot"><span class="status st-scrapped"><svg class="ic"><use href="#i-x-circle"/></svg>scrapped :(</span><a class="card-link" href="#memorial">read the story<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+        <article class="card reveal" style="--d:.08s">
+          <div class="card-bar"><span class="path">~/waspivpn</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">WaspiVPN</h3><span class="card-lang">Python</span></div>
+            <p class="card-desc">VPN / config tool. Release coming later.</p>
+            <ul class="tags"><li>#vpn</li><li>#networking</li><li>#config</li></ul>
+            <div class="card-foot"><span class="status st-soon"><svg class="ic"><use href="#i-clock"/></svg>coming soon</span><a class="card-link" href="https://github.com/icreaterandomapps" target="_blank" rel="noopener noreferrer">watch github<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+        <article class="card reveal" style="--d:.16s">
+          <div class="card-bar"><span class="path">~/windowsg-3.11</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">WindowsG 3.11 Hotfix</h3><span class="card-lang">OVA</span></div>
+            <p class="card-desc">A Windows 3.11 virtual machine image (OVA) ready for VirtualBox. Archaeology as a service.</p>
+            <ul class="tags"><li>#retro</li><li>#vm</li><li>#virtualbox</li></ul>
+            <div class="card-foot"><span class="status st-standalone">released</span><a class="card-link" href="https://icreaterandomapps.github.io/" target="_blank" rel="noopener noreferrer">open repo<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+        <article class="card reveal">
+          <div class="card-bar"><span class="path">~/jspaint</span><span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+          <div class="card-body">
+            <div class="card-title-row"><h3 class="card-title glow">JSPaint</h3><span class="card-lang">Web</span></div>
+            <p class="card-desc">A paint application in the browser. Pixel-pushing nostalgia.</p>
+            <ul class="tags"><li>#paint</li><li>#web</li><li>#retro</li></ul>
+            <div class="card-foot"><span class="status st-standalone">released</span><a class="card-link" href="https://icreaterandomapps.github.io/" target="_blank" rel="noopener noreferrer">open repo<svg class="ic"><use href="#i-arrow-up-right"/></svg></a></div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ======== in memoriam: MineOptiPort ======== -->
+    <section id="memorial" class="sec" aria-label="MineOptiPort memorial">
+      <div class="sec-head reveal">
+        <p class="sec-cmd"><span class="dollar">$</span> cat ~/memorial/mineoptiport.md</p>
+        <h2 class="sec-title glow">in memoriam</h2>
+      </div>
+      <article class="mem-win reveal" style="--d:.1s">
+        <div class="mem-bar">
+          <span>~/memorial/mineoptiport.md — gone but not forgotten</span>
+          <span class="card-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <div class="mem-body">
+          <div class="mem-stone">
+            <pre aria-hidden="true">        .-~~~~~~~~~-.
+      .'             '.
+     /    R . I . P    \
+    |                   |
+    |    MineOptiPort   |
+    |    MC 1.8 + OF    |
+    |                   |
+    |    lost, not      |
+    |    forgotten       |
+ ___|___________________|___
+/                           \
+\___________________________/</pre>
+            <p class="gone">gone, not forgotten</p>
+          </div>
+          <div>
+            <h3 class="mem-name glow">MineOptiPort</h3>
+            <p class="mem-sub">a little project for Minecraft 1.8</p>
+            <div class="mem-story">
+              <p>MineOptiPort started as an attempt to make Minecraft 1.8 with OptiFine easier to use and more portable.</p>
+              <p>The idea was simple: bring together the classic Minecraft experience and OptiFine in a project that could be kept and used without the usual hassle of setting everything up again.</p>
+              <p>It was one of those small experiments driven by curiosity and a love for older software. No big company, no huge development team, just a personal project built around making something useful.</p>
+              <p class="doom">Unfortunately, MineOptiPort eventually met an unfortunate end. I accidentally deleted my entire project copy, losing the original work.</p>
+              <p>Even though the project didn't make it to a proper release, it remains part of my development journey: a reminder that not every project needs to become a finished product to be worth making.</p>
+            </div>
+            <dl class="meta">
+              <div><dt>status</dt><dd>Discontinued / Lost source</dd></div>
+              <div><dt>category</dt><dd>Minecraft / Launcher / Portability</dd></div>
+              <div><dt>target</dt><dd>Minecraft 1.8 + OptiFine</dd></div>
+            </dl>
+            <div class="respects-row">
+              <button id="pay-respects" class="btn-f" type="button">
+                <kbd aria-hidden="true">F</kbd>
+                <span>press F to pay respects</span>
+              </button>
+              <p class="respects-count" id="respects-count" aria-live="polite">no respects paid yet. be the first.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ======== interactive terminal ======== -->
+    <section id="terminal" class="sec" aria-label="Interactive terminal">
+      <div class="term-head reveal">
+        <div>
+          <p class="sec-cmd"><span class="dollar">$</span> ./interactive_terminal --live</p>
+          <h2 class="sec-title glow">icra-term</h2>
+        </div>
+        <p class="rain-label">rain: <b id="rain-level">off</b></p>
+      </div>
+      <div class="term-win reveal" id="term-win" style="--d:.1s">
+        <div class="win-bar">
+          <span>guest@icreaterandomapps: ~</span>
+          <span class="win-dots" aria-hidden="true"><span>—</span><span>□</span><span class="x">×</span></span>
+        </div>
+        <div class="term-out term-scroll" id="term-out" role="log" aria-live="polite" aria-label="Terminal output">
+          <div class="tg o7">icra-term v1.0 — the unofficial official terminal</div>
+          <div class="tg o7">type 'help' to see what this thing can do.</div>
+          <label class="term-in-row" for="term-input">
+            <span class="prompt"><span class="tg-b">guest@icreaterandomapps</span><span class="td">:</span><span class="ta">~</span><span class="td">$ </span></span>
+            <input id="term-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="type 'help'" aria-label="Terminal input — type a command">
+          </label>
+        </div>
+        <div class="term-status">
+          <span class="term-hint">try: neofetch · projects · mineoptiport · cat secret.txt</span>
+          <span class="term-status-right">
+            <button class="snd-btn" id="snd-btn" type="button" aria-pressed="true">sound: ON</button>
+            <span class="kbd-hint">↑ history · tab complete</span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======== about ======== -->
+    <section id="about" class="sec" aria-label="About">
+      <div class="sec-head reveal">
+        <p class="sec-cmd"><span class="dollar">$</span> cat about.txt</p>
+        <h2 class="sec-title glow">about the vibecoder</h2>
+      </div>
+      <div class="about-grid">
+        <div class="panel reveal">
+          <p class="manifesto">mostly interested in tech and software, <span class="hl glow-a">pro vibecoder</span>.</p>
+          <div class="manifesto-p">
+            <p>Operating from Iran, building software that ranges from <span class="hl2">entire x86 operating systems written in C</span> to <span class="hl2">Windows XP compressed into 43 megabytes</span>. No project is too ambitious, no scope is too unhinged.</p>
+            <p>The philosophy is simple: if the vibes are right, the code will follow. Sometimes it compiles. Sometimes it becomes an OS with its own filesystem and a Minesweeper.</p>
+          </div>
+          <dl class="facts">
+            <div><dt>aka</dt><dd>Microwave</dd></div>
+            <div><dt>location</dt><dd>Iran (UTC+3:30)</dd></div>
+            <div><dt>role</dt><dd>pro vibecoder</dd></div>
+            <div><dt>github</dt><dd>icreaterandomapps</dd></div>
+            <div><dt>repos</dt><dd>17 public</dd></div>
+            <div><dt>website</dt><dd>icreaterandomapps.github.io</dd></div>
+          </dl>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:1.5rem" class="reveal">
+          <div class="panel">
+            <p class="skills-cmd"><span style="color:rgba(0,230,65,.4)">$</span> vibecode --skills-report</p>
+            <div class="skills">
+              <div><div class="skill-head"><b>Python</b><span>the main weapon</span></div><div class="skill-bar" role="img" aria-label="Python proficiency: 85 percent"><i style="width:85%"></i></div></div>
+              <div><div class="skill-head"><b>Batch</b><span>windows automation wizardry</span></div><div class="skill-bar" role="img" aria-label="Batch proficiency: 75 percent"><i style="width:75%"></i></div></div>
+              <div><div class="skill-head"><b>C++</b><span>file managers live here</span></div><div class="skill-bar" role="img" aria-label="C++ proficiency: 60 percent"><i style="width:60%"></i></div></div>
+              <div><div class="skill-head"><b>C</b><span>entire operating systems, apparently</span></div><div class="skill-bar" role="img" aria-label="C proficiency: 70 percent"><i style="width:70%"></i></div></div>
+            </div>
+            <p class="skills-note">* proficiency measured in vibes, not benchmarks</p>
+          </div>
+          <div class="glossary">
+            <p class="g-title"># glossary</p>
+            <p><span class="def">vibecoder</span> <span class="pos">(n.)</span> — one who codes by feel; ships first, refactors never; believes every bug is a feature that hasn't found its purpose yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======== footer ======== -->
+  <footer>
+    <div class="foot-inner">
+      <div class="foot-top">
+        <div>
+          <p class="foot-logo glow">icra<span class="at">@</span>web<span class="prompt">:~$</span></p>
+          <p class="foot-tag">connection closed by foreign host. come back anytime.</p>
+        </div>
+        <nav aria-label="Footer links">
+          <ul class="foot-links">
+            <li><a href="https://github.com/icreaterandomapps" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#i-github"/></svg>github.com/icreaterandomapps</a></li>
+            <li><a href="https://icreaterandomapps.github.io/" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#i-globe"/></svg>microwave's software (old site)</a></li>
+            <li><a href="https://www.rw-designer.com/user/121950" target="_blank" rel="noopener noreferrer"><svg class="ic"><use href="#i-ext"/></svg>rw-designer profile</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="foot-bottom">
+        <p>© 2026 icreaterandomapps — no rights reserved, vibes only</p>
+        <p>handcrafted in a terminal · powered by 43 MB of RAM</p>
+      </div>
     </div>
+  </footer>
+</div><!-- /crt-wrap -->
 
-
-    <div class="start-content">
-
-
-        <div
-            class="start-item"
-            onclick="
-                openWindow('welcome-window');
-                toggleStart();
-            "
-        >
-
-            <div class="start-icon">
-
-                <img
-                    src="https://www.rw-designer.com/icon-image/5547-256x256x32.png"
-                    alt=""
-                >
-
-            </div>
-
-            <div>
-
-                <b>
-                    Microwave's Software
-                </b>
-
-                <br>
-
-                Homepage
-
-            </div>
-
-        </div>
-
-
-        <div
-            class="start-item"
-            onclick="
-                openWindow('mineopti-window');
-                toggleStart();
-            "
-        >
-
-            <div class="start-icon">
-
-                <img
-                    src="https://www.rw-designer.com/icon-image/5547-256x256x32.png"
-                    alt=""
-                >
-
-            </div>
-
-            <div>
-                MineOptiPort
-            </div>
-
-        </div>
-
-
-        <div
-            class="start-item"
-            onclick="
-                openWindow('cmatrix-window');
-                toggleStart();
-            "
-        >
-
-            <div class="start-icon">
-
-                <img
-                    src="https://itsfoss.com/content/images/2023/10/Cmatrix.gif"
-                    alt=""
-                >
-
-            </div>
-
-            <div>
-                Windows CMatrix
-            </div>
-
-        </div>
-
-
-        <div
-            class="start-item"
-            onclick="
-                openWindow('windowsg-window');
-                toggleStart();
-            "
-        >
-
-            <div class="start-icon">
-
-                <img
-                    src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/Microsoft_Windows_3.1x_logo_with_wordmark.svg/500px-Microsoft_Windows_3.1x_logo_with_wordmark.svg.png"
-                    alt=""
-                >
-
-            </div>
-
-            <div>
-                WindowsG 3.11 Hotfix
-            </div>
-
-        </div>
-
-
-        <div class="start-separator"></div>
-
-
-        <div
-            class="start-item"
-            onclick="
-                openWindow('paint-window');
-                toggleStart();
-            "
-        >
-
-            <div class="start-icon">
-
-                <img
-                    src="https://jspaint.app/images/icons/jspaint.svg"
-                    alt=""
-                >
-
-            </div>
-
-            <div>
-                JSPaint
-            </div>
-
-        </div>
-
-
-        <div class="start-separator"></div>
-
-
-        <div
-            class="start-item"
-            onclick="
-                showAbout();
-                toggleStart();
-            "
-        >
-
-            <div class="start-icon">
-                ?
-            </div>
-
-            <div>
-                About
-            </div>
-
-        </div>
-
-    </div>
-
+<!-- ======== the void: sudo rm -rf / ======== -->
+<div id="void" role="status" aria-label="System message">
+  <div id="void-black"></div>
+  <div id="void-flash"></div>
+  <div id="void-dialog"></div>
+  <div id="void-media">
+    <video id="void-video" src="the-vibes.mp4" muted loop playsinline aria-label="something is playing in the void"></video>
+    <button id="void-exit" type="button">[ press me to exit ]</button>
+  </div>
+  <p id="void-skip">[ press any key to skip ]</p>
 </div>
 
-
-<!-- =========================================================
-     TASKBAR
-     ========================================================= -->
-
-<div id="taskbar">
-
-
-    <button
-        id="start-button"
-        class="win-button"
-        onclick="toggleStart()"
-    >
-        Start
-    </button>
-
-
-    <div id="task-buttons">
-
-        <button
-            class="task-button"
-            onclick="openWindow('welcome-window')"
-        >
-            Microwave's Software
-        </button>
-
+<!-- ======== achievement toast ======== -->
+<div id="achievement" aria-live="polite">
+  <div id="ach-card" role="status" hidden>
+    <svg class="ic"><use href="#i-trophy"/></svg>
+    <div>
+      <p class="ach-title">achievement unlocked</p>
+      <p class="ach-text" id="ach-text"></p>
     </div>
-
-
-    <div id="clock">
-        12:00 AM
-    </div>
-
+  </div>
 </div>
 
-
+<noscript><p style="position:fixed;bottom:0;left:0;right:0;z-index:200;background:#020703;color:#00e641;font-family:monospace;font-size:12px;padding:8px;text-align:center">javascript is off — the site still works, but the vibes are static. (the terminal misses you.)</p></noscript>
 <script>
+(function(){
+"use strict";
 
+/* ================= helpers & state ================= */
+function $(s){ return document.querySelector(s); }
+var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* =========================================================
-   WINDOW MANAGEMENT
-   ========================================================= */
+var store = {
+  matrixLevel: 0,
+  soundOn: true,
+  eggPhase: "idle"   /* idle | collapse | void | restore */
+};
 
-let highestZ = 1000;
+try{ if(localStorage.getItem("icra-sound") === "0") store.soundOn = false; }catch(e){}
 
-
-function bringToFront(win) {
-
-    highestZ++;
-
-    win.style.zIndex = highestZ;
-
+/* ================= sounds — synthesized, no audio files ================= */
+var audioCtx = null;
+function getCtx(){
+  try{
+    if(!audioCtx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      audioCtx = new AC();
+    }
+    if(audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }catch(e){ return null; }
+}
+function beep(freq, dur, type, gain){
+  if(!store.soundOn) return;
+  var c = getCtx(); if(!c) return;
+  try{
+    var osc = c.createOscillator(), g = c.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    osc.connect(g); g.connect(c.destination);
+    var t0 = c.currentTime;
+    g.gain.setValueAtTime(gain, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }catch(e){ /* audio is a nice-to-have, never a crash */ }
+}
+function keySound(){ beep(1100 + Math.random()*500, 0.018, "square", 0.012); }
+function enterSound(){ beep(660, 0.05, "sine", 0.03); }
+function errorSound(){ beep(140, 0.14, "sawtooth", 0.022); }
+function toggleSound(){ beep(880, 0.04, "triangle", 0.025); }
+function respectsSound(){ beep(196, 0.28, "sine", 0.04); }
+function jingleSound(){
+  beep(523.25, 0.09, "square", 0.025);
+  setTimeout(function(){ beep(659.25, 0.09, "square", 0.025); }, 110);
+  setTimeout(function(){ beep(783.99, 0.09, "square", 0.025); }, 220);
+  setTimeout(function(){ beep(1046.5, 0.16, "square", 0.03); }, 330);
 }
 
-
-function openWindow(id) {
-
-    const win =
-        document.getElementById(id);
-
-    if (!win) return;
-
-
-    win.style.display = "block";
-
-
-    bringToFront(win);
-
+/* ================= achievement toast ================= */
+var achCard = $("#ach-card"), achText = $("#ach-text"), achTimer = null;
+function showAchievement(text){
+  achText.textContent = text;
+  achCard.hidden = false;
+  achCard.classList.remove("anim-ach");
+  void achCard.offsetWidth;
+  achCard.classList.add("anim-ach");
+  if(achTimer) clearTimeout(achTimer);
+  achTimer = setTimeout(function(){ achCard.hidden = true; }, 4000);
 }
 
+/* ================= matrix rain (3 levels) ================= */
+var MATRIX_LABELS = ["off","normal","MAXIMUM"];
+var rainLevelEl = $("#rain-level");
+function setMatrixLevel(lv){
+  store.matrixLevel = lv;
+  if(rainLevelEl) rainLevelEl.textContent = MATRIX_LABELS[lv];
+}
+function cycleMatrix(){
+  setMatrixLevel((store.matrixLevel + 1) % 3);
+  toggleSound();
+}
+(function(){
+  var canvas = $("#matrix");
+  if(!canvas) return;
+  var ctx = canvas.getContext("2d");
+  if(!ctx) return;
+  var GLYPHS = "アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEF<>[]{}=+*$#@";
+  var width=0, height=0, fontSize=16, columns=0, drops=[], speeds=[];
+  function resize(){
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+    fontSize = Math.max(14, Math.min(20, Math.floor(width/90)));
+    columns = Math.floor(width/fontSize);
+    drops = []; speeds = [];
+    for(var i=0;i<columns;i++){
+      drops.push(Math.floor((Math.random()*height)/fontSize));
+      speeds.push(0.4 + Math.random()*0.8);
+    }
+    ctx.font = fontSize + "px monospace";
+  }
+  resize();
+  window.addEventListener("resize", resize);
+  ctx.fillStyle = "#020703";
+  ctx.fillRect(0, 0, width, height);
+  if(reduced){
+    ctx.fillStyle = "rgba(0,230,65,0.15)";
+    for(var j=0;j<columns;j++) ctx.fillText(GLYPHS[Math.floor(Math.random()*GLYPHS.length)], j*fontSize, Math.random()*height);
+    return;
+  }
+  var last = 0, interval = 50;
+  function draw(t){
+    requestAnimationFrame(draw);
+    if(t - last < interval) return;
+    last = t;
+    var lv = store.matrixLevel;
+    if(lv === 0){ ctx.fillStyle = "#020703"; ctx.fillRect(0,0,width,height); return; }
+    ctx.fillStyle = "rgba(2,7,3,0.09)";
+    ctx.fillRect(0,0,width,height);
+    ctx.font = fontSize + "px monospace";
+    for(var i=0;i<columns;i++){
+      var glyph = GLYPHS[Math.floor(Math.random()*GLYPHS.length)];
+      var x = i*fontSize, y = drops[i]*fontSize;
+      if(Math.random() > 0.975) ctx.fillStyle = "rgba(190,255,210,0.9)";
+      else ctx.fillStyle = "rgba(0,230,65," + (lv === 2 ? 0.5 : 0.28) + ")";
+      ctx.fillText(glyph, x, y);
+      drops[i] += (lv === 2 ? speeds[i]*2.2 : speeds[i]);
+      if(y > height && Math.random() > 0.975) drops[i] = 0;
+    }
+  }
+  requestAnimationFrame(draw);
+})();
 
-function closeWindow(id) {
+/* ================= boot sequence (replayable via 'reboot') ================= */
+var BOOT_LINES = [
+  ["ICRA BIOS v4.3.17  (C) 2026 Vibecode Systems Inc.", 250],
+  ["CPU: Pro Vibecoder @ 4.3 GHz ................. OK", 140],
+  ["Memory test: 640K ... 43MB ................... OK", 220],
+  ["Detecting IDE drives  C: PAPEROS-DISK ........ OK", 180],
+  ["VESA VBE 2.0 framebuffer 8bpp ................ OK", 120],
+  ["NE2000 network stack  DHCP/DNS/HTTP .......... OK", 160],
+  ["Loading VIBECORE.SYS .......................... OK", 200],
+  ["Starting icra-term .............................", 420],
+  ["", 120],
+  ["welcome, guest. enjoy the vibes.", 300]
+];
+var bootEl = $("#boot"), bootLinesEl = $("#boot-lines");
+var bootTimers = [];
+function bootFinish(){
+  bootEl.classList.add("fading");
+  bootTimers.push(setTimeout(function(){ bootEl.classList.add("hidden"); }, 450));
+  try{ sessionStorage.setItem("icra-booted-v1", "1"); }catch(e){}
+  window.removeEventListener("keydown", bootFinish);
+  window.removeEventListener("pointerdown", bootFinish);
+}
+function playBoot(){
+  bootTimers.forEach(clearTimeout); bootTimers = [];
+  bootLinesEl.textContent = "";
+  bootEl.classList.remove("hidden", "fading");
+  window.addEventListener("keydown", bootFinish);
+  window.addEventListener("pointerdown", bootFinish);
+  var cursor = document.createElement("span");
+  cursor.className = "cursor cursor-green";
+  bootLinesEl.appendChild(cursor);
+  var count = 0;
+  (function next(){
+    if(count >= BOOT_LINES.length){
+      if(cursor.parentNode) cursor.parentNode.removeChild(cursor);
+      bootTimers.push(setTimeout(bootFinish, 550));
+      return;
+    }
+    var line = BOOT_LINES[count][0];
+    var txt = document.createTextNode((line || "\u00A0") + "\n");
+    bootLinesEl.insertBefore(txt, cursor);
+    count++;
+    bootTimers.push(setTimeout(next, BOOT_LINES[count-1][1]));
+  })();
+}
+var alreadyBooted = false;
+try{ alreadyBooted = sessionStorage.getItem("icra-booted-v1") === "1"; }catch(e){}
+if(!alreadyBooted && !reduced) playBoot(); else bootEl.classList.add("hidden");
 
-    const win =
-        document.getElementById(id);
+/* ================= nav + scroll progress ================= */
+var nav = $("#nav"), bar = $("#scrollbar");
+function onScroll(){
+  if(window.scrollY > 24) nav.classList.add("scrolled"); else nav.classList.remove("scrolled");
+  var doc = document.documentElement;
+  var max = doc.scrollHeight - doc.clientHeight;
+  bar.style.width = ((max > 0 ? Math.min(1, window.scrollY/max) : 0) * 100) + "%";
+}
+window.addEventListener("scroll", onScroll, {passive:true});
+window.addEventListener("resize", onScroll);
+onScroll();
 
-    if (!win) return;
+/* ================= reveal on scroll ================= */
+(function(){
+  var els = document.querySelectorAll(".reveal");
+  if(!("IntersectionObserver" in window)){
+    for(var i=0;i<els.length;i++) els[i].classList.add("revealed");
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add("revealed"); io.unobserve(en.target); }
+    });
+  }, {rootMargin: "-60px", threshold: 0});
+  for(var j=0;j<els.length;j++) io.observe(els[j]);
+})();
 
+/* ================= hero typewriter ================= */
+(function(){
+  var PHRASES = ["mostly interested in tech and software","pro vibecoder","builds operating systems from scratch","windows xp in 43 mb","cmatrix enjoyer"];
+  var typedEl = $("#typed");
+  if(reduced){ typedEl.textContent = PHRASES[1]; return; }
+  var text = "", idx = 0, deleting = false;
+  (function tick(){
+    var current = PHRASES[idx % PHRASES.length];
+    var delay = deleting ? 55/2.2 : 55;
+    if(!deleting && text === current) delay = 1600;
+    else if(deleting && text === "") delay = 350;
+    setTimeout(function(){
+      if(!deleting && text === current) deleting = true;
+      else if(deleting && text === ""){ deleting = false; idx = (idx+1) % PHRASES.length; }
+      else text = deleting ? current.slice(0, text.length-1) : current.slice(0, text.length+1);
+      typedEl.textContent = text;
+      tick();
+    }, delay);
+  })();
+})();
 
-    win.style.display = "none";
+/* ================= memorial: press F to pay respects ================= */
+(function(){
+  var payBtn = $("#pay-respects"), respCount = $("#respects-count");
+  if(!payBtn) return;
+  var respects = 0;
+  try{ var r = Number(localStorage.getItem("icra-respects") || "0"); if(isFinite(r)) respects = r; }catch(e){}
+  function render(){
+    respCount.textContent = respects === 0
+      ? "no respects paid yet. be the first."
+      : "respects paid: " + respects + (respects === 1 ? " time" : " times");
+    if(respects > 0) payBtn.classList.add("paid");
+  }
+  render();
+  payBtn.addEventListener("click", function(){
+    respectsSound();
+    respects++;
+    try{ localStorage.setItem("icra-respects", String(respects)); }catch(e){}
+    render();
+    if(respects === 1) showAchievement("RESPECTS PAID — MineOptiPort appreciates you");
+    if(respects === 43) showAchievement("43 RESPECTS — a truly optimal amount");
+    if(respects === 100) showAchievement("100 RESPECTS — the launcher lives on in your heart");
+  });
+})();
 
+/* ========================================================== */
+/* ================== THE TERMINAL ========================== */
+/* ========================================================== */
+var termOut = $("#term-out"), termInput = $("#term-input"), termWin = $("#term-win");
+var inputRow = termOut.querySelector(".term-in-row");
 
-    win.classList.remove("maximized");
-
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function push(html){
+  var d = document.createElement("div");
+  d.innerHTML = html;
+  termOut.insertBefore(d, inputRow);
+  while(termOut.children.length > 90) termOut.removeChild(termOut.children[0]);
+  termOut.scrollTop = termOut.scrollHeight;
+}
+function out(text, cls){ push('<span class="' + (cls || "tg o75") + '">' + esc(text) + "</span>"); }
+function promptLine(cmd){
+  push('<span class="tg-b">guest@icreaterandomapps</span><span class="td">:</span><span class="ta">~</span><span class="td">$ </span><span class="tg">' + esc(cmd) + "</span>");
 }
 
+var RM_LINES = [
+  ["[sudo] password for guest: ********", "tg o75"],
+  ["rm: descending into '/', --no-preserve-root not specified", "tr o9"],
+  ["rm: whatever. doing it anyway.", "tr o9"],
+  ["rm: removing /projects/emuify/ ............. deleted", "tr o9"],
+  ["rm: removing /projects/xp43 (43 MB) ........ deleted", "tr o9"],
+  ["rm: removing /paperos.img (16 MiB) ......... deleted", "tr o9"],
+  ["rm: removing /vibes/ ....................... oh no. not the vibes.", "ta"],
+  ["rm: removing / .............................", "tr"]
+];
 
-function minimizeWindow(id) {
+var ASCII_MONITOR =
+"      .----------------------.\n" +
+"     |  .----------------.  |\n" +
+"     |  |                |  |\n" +
+"     |  |    hello  >_   |  |\n" +
+"     |  |                |  |\n" +
+"     |  '----------------'  |\n" +
+"     |   [==============]   |\n" +
+"     '----------------------'\n" +
+"        |__|        |__|";
 
-    const win =
-        document.getElementById(id);
+var HELP_ROWS = [
+  ["help","show this list"],
+  ["neofetch","system info, but make it vibes"],
+  ["projects","list every project"],
+  ["paperos","the flagship OS, in detail"],
+  ["mineoptiport","rest in peace, little launcher"],
+  ["about","who is this guy"],
+  ["socials","where to find me"],
+  ["whoami","existential check"],
+  ["ls / cat","look around the filesystem"],
+  ["history","commands you already typed"],
+  ["matrix","toggle the rain (off / normal / MAXIMUM)"],
+  ["vibe","run a vibe check"],
+  ["reboot","replay the boot sequence"],
+  ["sudo ...","try your luck"],
+  ["clear","wipe the screen"]
+];
 
-    if (!win) return;
+var VIBES = [
+  "vibe check: [ OK ] — vibes detected at MAXIMUM capacity",
+  "vibe check: [ OK ] — certified pro vibecoder moment",
+  "vibe check: [ OK ] — the code compiles because it believes in itself",
+  "vibe check: [ OK ] — 100% vibes, 0% stack traces (today)"
+];
 
+var FILES = {
+  "about.txt": [
+    "mostly interested in tech and software, pro vibecoder.",
+    "located in iran. builds things that should not exist,",
+    "like operating systems and windows xp in 43mb."
+  ],
+  "secret.txt": [
+    "the vibes were inside you all along.",
+    "also: ↑ ↑ ↓ ↓ ← → ← → B A"
+  ],
+  "todo.txt": [
+    "[x] write an operating system",
+    "[x] port cmatrix to windows",
+    "[ ] release WaspiVPN",
+    "[ ] sleep"
+  ]
+};
 
-    win.style.display = "none";
+var PROJECTS_LIST = [
+  ["PaperOS", "A custom x86 GUI operating system, built entirely from scratch."],
+  ["Emuify", "Android emulator based on Google's REAL emulator. Compiled, so you don't even need Python installed."],
+  ["XP43", "Windows XP but in just 43 MB. Yes, really."],
+  ["cmatrix-windows", "cmatrix for Windows! The classic terminal rain, no Linux required."],
+  ["mfile", "A simple file manager written in C++."],
+  ["PlayMapsCube", "A playable web tribute to Google's Maps Cube experiment — served from a tiny local server (Python required, btw)."],
+  ["misc-files", "Tools that got made without getting their own repos. The junk drawer, but useful."],
+  ["MineOptiPort", "1.8 OptiFine Minecraft launcher stuff. Lost to an accidental deletion — its story lives on below."],
+  ["WaspiVPN", "VPN / config tool. Release coming later."],
+  ["WindowsG 3.11 Hotfix", "A Windows 3.11 virtual machine image (OVA) ready for VirtualBox. Archaeology as a service."],
+  ["JSPaint", "A paint application in the browser. Pixel-pushing nostalgia."]
+];
 
-}
+var history = [], histIdx = -1;
+var COMMANDS = ["help","neofetch","projects","paperos","mineoptiport","about","socials","whoami","ls","cat","history","matrix","cmatrix","vibe","reboot","sudo","xp","xp43","echo","date","clear","exit"];
 
+function runCommand(raw){
+  var trimmed = raw.trim();
+  promptLine(trimmed);
+  if(!trimmed) return;
 
-/* =========================================================
-   MAXIMIZE / RESTORE
-   ========================================================= */
+  var parts = trimmed.split(/\s+/);
+  var cmd = parts[0].toLowerCase();
+  var arg = parts.slice(1).join(" ");
 
-function toggleMaximize(id) {
+  switch(cmd){
 
-    const win =
-        document.getElementById(id);
+    case "help":
+      push(HELP_ROWS.map(function(r){
+        return '<span class="help-cmd tg">' + esc(r[0]) + '</span><span class="td">' + esc(r[1]) + "</span>";
+      }).join("<br>"));
+      break;
 
-    if (!win) return;
-
-
-    if (
-        win.classList.contains("maximized")
-    ) {
-
-        /* RESTORE */
-
-        win.classList.remove("maximized");
-
-
-        win.style.left =
-            win.dataset.oldLeft || "100px";
-
-
-        win.style.top =
-            win.dataset.oldTop || "50px";
-
-
-        win.style.width =
-            win.dataset.oldWidth || "";
-
-
-        win.style.height =
-            win.dataset.oldHeight || "";
-
-
-        win.style.transform =
-            win.dataset.oldTransform || "none";
-
-
-        updateMaxButton(
-            win,
-            false
-        );
-
+    case "neofetch": {
+      var rows = [
+        ["OS","PaperOS v0.9 x86 (vibe edition)"],
+        ["Host","github.com/icreaterandomapps"],
+        ["Kernel","vibes-6.2.17-generic"],
+        ["Uptime","since the first boot floppy"],
+        ["Shell","vibesh 4.3"],
+        ["Resolution","3840x2160 @ 8bpp VESA"],
+        ["Terminal","icra-term"],
+        ["CPU","Pro Vibecoder (1) @ 4.30GHz"],
+        ["Memory","43MiB / 640KiB (don't ask)"],
+        ["Languages","Python, Batch, C++, C"]
+      ];
+      var html = '<span class="nf-flex"><pre class="nf-ascii">' + ASCII_MONITOR + "</pre><span>";
+      html += '<span class="tg-b">guest@icreaterandomapps</span><br><span class="tg o5">-----------------------</span><br>';
+      rows.forEach(function(r){
+        html += '<span class="ta">' + esc(r[0]) + '</span><span class="td">: </span><span class="tg o85">' + esc(r[1]) + "</span><br>";
+      });
+      html += "</span></span>";
+      push(html);
+      break;
     }
 
-    else {
+    case "projects":
+      PROJECTS_LIST.forEach(function(p){
+        push('<span class="tg">' + esc(p[0].padEnd(22).slice(0,22)) + '</span><span class="td">' + esc(p[1]) + "</span>");
+      });
+      break;
 
-        /* SAVE CURRENT SIZE */
+    case "mineoptiport":
+      out("MineOptiPort — a little project for Minecraft 1.8", "tg-b");
+      out("mission: classic MC 1.8 + OptiFine, portable and hassle-free.");
+      out("cause of death: the entire project was accidentally deleted. F.", "tr o85");
+      out("epitaph: not every project needs to ship to be worth making.", "ta");
+      out("full story + respects: scroll to the 'in memoriam' section.");
+      break;
 
-        const rect =
-            win.getBoundingClientRect();
+    case "history":
+      if(history.length === 0){
+        out("no history yet. go type something reckless.");
+      } else {
+        history.slice().reverse().forEach(function(h, i){
+          out("  " + (i+1) + "  " + h);
+        });
+      }
+      break;
 
+    case "paperos":
+      out("PaperOS — a custom x86 GUI operating system, built from scratch.", "tg-b");
+      out("no linux. no other OS base. just MinGW, python and determination.");
+      out("- two-stage 16-bit BIOS bootloader + resolution picker");
+      out("- 32-bit protected-mode C kernel, PIT timer");
+      out("- VESA VBE 2.0, up to 3840x2160 @ 8bpp");
+      out("- retro window manager: bevels, 3D buttons, stacking");
+      out("- PAPEROSFS custom filesystem on 16 MiB disk");
+      out("- NE2000 driver + DHCP/DNS/TCP/HTTP browser");
+      out("- 12 apps including minesweeper. obviously.");
+      out("repo: github.com/icreaterandomapps/PaperOS", "ta");
+      break;
 
-        win.dataset.oldLeft =
-            rect.left + "px";
+    case "about":
+      out("mostly interested in tech and software, pro vibecoder.");
+      out("aka Microwave. based in Iran (UTC+3:30).");
+      out("specialty: things that should not exist, existing anyway.");
+      break;
 
+    case "socials":
+      out("github   : https://github.com/icreaterandomapps", "tg o85");
+      out("website  : https://icreaterandomapps.github.io/", "tg o85");
+      out("rw-designer: rw-designer.com/user/121950", "tg o85");
+      break;
 
-        win.dataset.oldTop =
-            rect.top + "px";
+    case "whoami":
+      out("guest — but this site belongs to a pro vibecoder.");
+      break;
 
+    case "ls":
+      out("projects/  vibes/  about.txt  secret.txt  todo.txt  paperos.img");
+      break;
 
-        win.dataset.oldWidth =
-            rect.width + "px";
-
-
-        win.dataset.oldHeight =
-            rect.height + "px";
-
-
-        win.dataset.oldTransform =
-            win.style.transform || "none";
-
-
-        /* MAXIMIZE */
-
-        win.classList.add(
-            "maximized"
-        );
-
-
-        updateMaxButton(
-            win,
-            true
-        );
-
+    case "cat": {
+      var file = arg.replace(/^\.\//, "");
+      if(FILES[file]){
+        FILES[file].forEach(function(l){ out(l); });
+      } else if(!arg){
+        out("cat: missing operand (try: cat secret.txt)", "tr");
+      } else {
+        out("cat: " + arg + ": no such file or directory", "tr");
+      }
+      break;
     }
 
+    case "matrix":
+    case "cmatrix":
+      cycleMatrix();
+      break;
 
-    bringToFront(win);
+    case "vibe":
+      out(VIBES[Math.floor(Math.random()*VIBES.length)], "ta");
+      break;
 
+    case "sudo": {
+      var tokens = arg.split(/\s+/).filter(Boolean);
+      var last = tokens[tokens.length-1];
+      var flags = tokens.slice(1,-1).map(function(s){ return s.replace(/^-+/,""); }).join("");
+      var isRmrf =
+        tokens[0] === "rm" &&
+        (last === "/" || last === "/*") &&
+        tokens.slice(1,-1).every(function(s){ return s.indexOf("-") === 0; }) &&
+        flags.indexOf("r") !== -1 &&
+        flags.indexOf("f") !== -1;
+
+      if(isRmrf && store.eggPhase === "idle"){
+        termInput.blur();
+        RM_LINES.forEach(function(l, i){
+          setTimeout(function(){ out(l[0], l[1]); }, 90 + i*120);
+        });
+        setTimeout(function(){
+          triggerCollapse(window.scrollY + window.innerHeight/2);
+        }, 90 + RM_LINES.length*120 + 300);
+      } else if(isRmrf){
+        out("the system is still recovering from last time...", "ta");
+      } else {
+        out("guest is not in the sudoers file. this incident will be reported to the pro vibecoder.", "tr");
+      }
+      break;
+    }
+
+    case "rm": {
+      var tk = arg.split(/\s+/).filter(Boolean);
+      var lastT = tk[tk.length-1];
+      var fl = tk.slice(0,-1).map(function(s){ return s.replace(/^-+/,""); }).join("");
+      var rmrf =
+        (lastT === "/" || lastT === "/*") &&
+        tk.slice(0,-1).every(function(s){ return s.indexOf("-") === 0; }) &&
+        fl.indexOf("r") !== -1 &&
+        fl.indexOf("f") !== -1;
+      if(rmrf){
+        out("rm: permission denied. (psst... try sudo, if you dare)", "tr");
+      } else {
+        out("rm: cannot remove '" + arg + "': permission denied", "tr");
+      }
+      break;
+    }
+
+    case "xp":
+    case "xp43":
+      out("windows xp. in 43 megabytes. -> github.com/icreaterandomapps/XP43", "ta");
+      break;
+
+    case "exit":
+      out("there is no escape. only vibes.");
+      break;
+
+    case "echo":
+      out(arg || "");
+      break;
+
+    case "date":
+      out(new Date().toString());
+      break;
+
+    case "reboot":
+      out("rebooting... see you on the other side.");
+      setTimeout(playBoot, 500);
+      break;
+
+    case "clear": {
+      var kids = Array.prototype.slice.call(termOut.children);
+      kids.forEach(function(k){ if(k !== inputRow) termOut.removeChild(k); });
+      break;
+    }
+
+    default:
+      errorSound();
+      out("icra-term: command not found: " + cmd + " — try 'help'", "tr");
+  }
 }
 
+termInput.addEventListener("keydown", function(e){
+  if(e.key === "Enter"){
+    enterSound();
+    var cmdv = termInput.value;
+    termInput.value = "";
+    histIdx = -1;
+    if(cmdv.trim()){ history.unshift(cmdv); history = history.slice(0, 40); }
+    runCommand(cmdv);
+  } else if(e.key === "ArrowUp"){
+    e.preventDefault();
+    if(history.length === 0) return;
+    histIdx = Math.min(histIdx + 1, history.length - 1);
+    termInput.value = history[histIdx];
+  } else if(e.key === "ArrowDown"){
+    e.preventDefault();
+    var next = histIdx - 1;
+    if(next < 0){ histIdx = -1; termInput.value = ""; }
+    else { histIdx = next; termInput.value = history[histIdx]; }
+  } else if(e.key === "Tab"){
+    e.preventDefault();
+    var val = termInput.value.toLowerCase();
+    if(val.length > 0){
+      for(var ci = 0; ci < COMMANDS.length; ci++){
+        if(COMMANDS[ci].indexOf(val) === 0){ termInput.value = COMMANDS[ci]; break; }
+      }
+    }
+  } else if(e.key.length === 1 || e.key === "Backspace"){
+    keySound();
+  }
+});
 
-/* =========================================================
-   MAXIMIZE BUTTON
-   ========================================================= */
+termWin.addEventListener("click", function(){
+  if(!window.getSelection().toString()) termInput.focus();
+});
 
-function updateMaxButton(
-    win,
-    maximized
-) {
+/* sound toggle */
+var sndBtn = $("#snd-btn");
+function renderSnd(){
+  sndBtn.textContent = "sound: " + (store.soundOn ? "ON" : "OFF");
+  sndBtn.setAttribute("aria-pressed", store.soundOn ? "true" : "false");
+}
+sndBtn.addEventListener("click", function(e){
+  e.stopPropagation();
+  store.soundOn = !store.soundOn;
+  try{ localStorage.setItem("icra-sound", store.soundOn ? "1" : "0"); }catch(err){}
+  renderSnd();
+});
+renderSnd();
 
-    const buttons =
-        win.querySelectorAll(
-            ".window-control"
-        );
+/* ========================================================== */
+/* ============ THE EGG: sudo rm -rf / ======================= */
+/* ========================================================== */
+var crtWrap = $("#crt-wrap");
+var voidEl = $("#void");
+var voidDialog = $("#void-dialog");
+var voidMedia = $("#void-media");
+var voidVideo = $("#void-video");
+var voidExit = $("#void-exit");
+var voidSkip = $("#void-skip");
+var voidFlash = $("#void-flash");
 
+var SCRIPT = [
+  {text: "...", pause: 900, cls: "vd-dim"},
+  {text: "what have you done?", pause: 800, speed: 60, cls: "vd-big glow"},
+  {text: "you just deleted everything.", pause: 500, speed: 36, cls: "vd-med"},
+  {text: "17 repositories. 4 languages. 43 MB of windows xp.", pause: 400, speed: 24, cls: "vd-med"},
+  {text: "even paperos.img is gone.", pause: 450, speed: 32, cls: "vd-med"},
+  {text: "...", pause: 1100, cls: "vd-dim"}
+];
 
-    if (buttons.length < 2)
+var eggStage = "talking";        /* talking | fading | video */
+var skipFlag = false;
+var eggTimers = [];
+var voidEscapeHandler = null;
+var skipBound = false;
+
+function eggWait(ms){
+  return new Promise(function(res){ eggTimers.push(setTimeout(res, ms)); });
+}
+function bindSkip(){
+  if(skipBound) return;
+  skipBound = true;
+  window.addEventListener("keydown", eggSkip);
+  window.addEventListener("pointerdown", eggSkip);
+}
+function unbindSkip(){
+  if(!skipBound) return;
+  skipBound = false;
+  window.removeEventListener("keydown", eggSkip);
+  window.removeEventListener("pointerdown", eggSkip);
+}
+function eggSkip(){
+  if(store.eggPhase !== "void" || eggStage === "video") return;
+  skipFlag = true;
+  gotoVideoStage();
+}
+function addVoidLine(text, cls){
+  var p = document.createElement("p");
+  p.className = cls;
+  p.textContent = text;
+  voidDialog.appendChild(p);
+}
+
+function playLament(){
+  var i = 0;
+  function stepLoop(){
+    if(skipFlag || i >= SCRIPT.length){
+      if(!skipFlag){
+        eggStage = "fading";
+        voidSkip.classList.add("off");
+        voidDialog.classList.add("fade-out");
+        eggTimers.push(setTimeout(gotoVideoStage, 2100));
+      }
+      return;
+    }
+    var step = SCRIPT[i];
+    eggWait(step.pause).then(function(){
+      if(skipFlag) return;
+      if(!step.speed){
+        addVoidLine(step.text, step.cls);
+        i++; stepLoop();
         return;
-
-
-    buttons[1].textContent =
-        maximized
-            ? "❐"
-            : "□";
-
-}
-
-
-/* =========================================================
-   DOUBLE CLICK TITLE BAR
-   ========================================================= */
-
-document
-    .querySelectorAll(".titlebar")
-    .forEach(titlebar => {
-
-        titlebar.addEventListener(
-            "dblclick",
-            function(e) {
-
-                if (
-                    e.target.closest(
-                        ".window-controls"
-                    )
-                ) {
-                    return;
-                }
-
-
-                const win =
-                    titlebar.closest(
-                        ".window"
-                    );
-
-
-                if (!win)
-                    return;
-
-
-                toggleMaximize(
-                    win.id
-                );
-
-            }
-        );
-
-    });
-
-
-/* =========================================================
-   ESC RESTORES MAXIMIZED WINDOW
-   ========================================================= */
-
-document.addEventListener(
-    "keydown",
-    function(e) {
-
-        if (
-            e.key !== "Escape"
-        ) {
-            return;
+      }
+      var p = document.createElement("p");
+      p.className = step.cls;
+      var span = document.createElement("span");
+      var cur = document.createElement("span");
+      cur.className = "cursor cursor-green";
+      cur.style.marginLeft = ".25rem";
+      p.appendChild(span); p.appendChild(cur);
+      voidDialog.appendChild(p);
+      var j = 1;
+      (function typeLoop(){
+        if(skipFlag){ if(p.parentNode) p.parentNode.removeChild(p); return; }
+        span.textContent = step.text.slice(0, j);
+        if(j < step.text.length){
+          j++;
+          eggWait(step.speed).then(typeLoop);
+        } else {
+          if(cur.parentNode) cur.parentNode.removeChild(cur);
+          i++; stepLoop();
         }
-
-
-        const maximized =
-            document.querySelector(
-                ".window.maximized"
-            );
-
-
-        if (maximized) {
-
-            toggleMaximize(
-                maximized.id
-            );
-
-        }
-
-    }
-);
-
-
-/* =========================================================
-   WINDOW FOCUS
-   ========================================================= */
-
-document
-    .querySelectorAll(".window")
-    .forEach(win => {
-
-        win.addEventListener(
-            "mousedown",
-            function() {
-
-                bringToFront(
-                    win
-                );
-
-            }
-        );
-
+      })();
     });
-
-
-/* =========================================================
-   DRAG WINDOWS
-   ========================================================= */
-
-document
-    .querySelectorAll(".titlebar")
-    .forEach(titlebar => {
-
-        let dragging = false;
-
-        let offsetX = 0;
-        let offsetY = 0;
-
-
-        titlebar.addEventListener(
-            "mousedown",
-            function(e) {
-
-                if (
-                    e.target.closest(
-                        ".window-controls"
-                    )
-                ) {
-                    return;
-                }
-
-
-                const win =
-                    titlebar.closest(
-                        ".window"
-                    );
-
-
-                if (
-                    win.classList.contains(
-                        "maximized"
-                    )
-                ) {
-                    return;
-                }
-
-
-                dragging = true;
-
-
-                const rect =
-                    win.getBoundingClientRect();
-
-
-                offsetX =
-                    e.clientX -
-                    rect.left;
-
-
-                offsetY =
-                    e.clientY -
-                    rect.top;
-
-
-                win.style.transform =
-                    "none";
-
-
-                bringToFront(
-                    win
-                );
-
-            }
-        );
-
-
-        document.addEventListener(
-            "mousemove",
-            function(e) {
-
-                if (!dragging)
-                    return;
-
-
-                const win =
-                    titlebar.closest(
-                        ".window"
-                    );
-
-
-                let newLeft =
-                    e.clientX -
-                    offsetX;
-
-
-                let newTop =
-                    e.clientY -
-                    offsetY;
-
-
-                newLeft =
-                    Math.max(
-                        0,
-                        Math.min(
-                            newLeft,
-                            window.innerWidth -
-                            100
-                        )
-                    );
-
-
-                newTop =
-                    Math.max(
-                        0,
-                        Math.min(
-                            newTop,
-                            window.innerHeight -
-                            50
-                        )
-                    );
-
-
-                win.style.left =
-                    newLeft + "px";
-
-
-                win.style.top =
-                    newTop + "px";
-
-            }
-        );
-
-
-        document.addEventListener(
-            "mouseup",
-            function() {
-
-                dragging = false;
-
-            }
-        );
-
-    });
-
-
-/* =========================================================
-   START MENU
-   ========================================================= */
-
-function toggleStart() {
-
-    const menu =
-        document.getElementById(
-            "start-menu"
-        );
-
-
-    if (
-        menu.style.display ===
-        "block"
-    ) {
-
-        menu.style.display =
-            "none";
-
-    }
-
-    else {
-
-        menu.style.display =
-            "block";
-
-    }
-
+  }
+  stepLoop();
 }
 
-
-/* =========================================================
-   CLOSE START MENU WHEN DESKTOP IS CLICKED
-   ========================================================= */
-
-document
-    .getElementById("desktop")
-    .addEventListener(
-        "mousedown",
-        function() {
-
-            document
-                .getElementById(
-                    "start-menu"
-                )
-                .style.display =
-                "none";
-
-        }
-    );
-
-
-/* =========================================================
-   ABOUT
-   ========================================================= */
-
-function showAbout() {
-
-    alert(
-        "Microwave's Software\n\n" +
-        "MineOptiPort\n" +
-        "Windows CMatrix\n" +
-        "WindowsG 3.11 Hotfix\n" +
-        "JSPaint\n\n" +
-        "Classic software collection."
-    );
-
+function gotoVideoStage(){
+  if(store.eggPhase !== "void" || eggStage === "video") return;
+  eggStage = "video";
+  unbindSkip();
+  voidSkip.classList.add("off");
+  voidDialog.classList.add("fade-out");
+  voidMedia.classList.add("show");
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){ voidMedia.classList.add("visible"); });
+  });
+  var vp = voidVideo.play();
+  if(vp && vp.catch) vp.catch(function(){});
+  eggTimers.push(setTimeout(function(){
+    voidExit.classList.add("visible");
+    voidExit.focus();
+  }, 3000));
+  voidEscapeHandler = function(e){ if(e.key === "Escape") restoreReality(); };
+  window.addEventListener("keydown", voidEscapeHandler);
 }
 
-
-/* =========================================================
-   CLOCK
-   ========================================================= */
-
-function updateClock() {
-
-    const now =
-        new Date();
-
-
-    document
-        .getElementById(
-            "clock"
-        )
-        .textContent =
-        now.toLocaleTimeString(
-            [],
-            {
-                hour: "numeric",
-                minute: "2-digit"
-            }
-        );
-
+function triggerCollapse(originY){
+  if(store.eggPhase !== "idle") return;
+  store.eggPhase = "collapse";
+  skipFlag = false;
+  eggStage = "talking";
+  crtWrap.style.transformOrigin = "50% " + originY + "px";
+  crtWrap.classList.add("crt-off");
+  voidEl.classList.add("on");
+  document.body.style.overflow = "hidden";
+  requestAnimationFrame(function(){ voidEl.classList.add("black-on"); });
+  eggTimers.push(setTimeout(function(){
+    store.eggPhase = "void";
+    bindSkip();
+    playLament();
+  }, 850));
 }
 
+function restoreReality(){
+  if(store.eggPhase !== "void") return;
+  store.eggPhase = "restore";
+  unbindSkip();
+  if(voidEscapeHandler){
+    window.removeEventListener("keydown", voidEscapeHandler);
+    voidEscapeHandler = null;
+  }
+  eggTimers.forEach(clearTimeout);
+  eggTimers = [];
+  voidFlash.classList.remove("flashing");
+  void voidFlash.offsetWidth;
+  voidFlash.classList.add("flashing");
+  voidEl.classList.remove("black-on");
+  try{ voidVideo.pause(); voidVideo.currentTime = 0; }catch(e){}
+  crtWrap.classList.remove("crt-off");
+  crtWrap.classList.add("crt-on");
+  eggTimers.push(setTimeout(function(){
+    store.eggPhase = "idle";
+    crtWrap.classList.remove("crt-on");
+    crtWrap.style.transformOrigin = "";
+    voidEl.classList.remove("on");
+    voidMedia.classList.remove("show", "visible");
+    voidExit.classList.remove("visible");
+    voidDialog.innerHTML = "";
+    voidDialog.classList.remove("fade-out");
+    voidSkip.classList.remove("off");
+    document.body.style.overflow = "";
+    setTimeout(function(){
+      out("reality restored. the vibes forgive you. please don't do that again.", "ta");
+    }, 50);
+  }, 900));
+}
 
-updateClock();
+voidExit.addEventListener("click", restoreReality);
 
-
-setInterval(
-    updateClock,
-    1000
-);
-
-
-/* =========================================================
-   TASKBAR BUTTONS FOR WINDOWS
-   ========================================================= */
-
-function createTaskButton(
-    id,
-    title
-) {
-
-    const container =
-        document.getElementById(
-            "task-buttons"
-        );
-
-
-    if (
-        document.getElementById(
-            "task-" + id
-        )
-    ) {
-        return;
+/* ========================================================== */
+/* ============ konami: VIBECODER MODE ======================= */
+/* ========================================================== */
+(function(){
+  var SEQ = ["arrowup","arrowup","arrowdown","arrowdown","arrowleft","arrowright","arrowleft","arrowright","b","a"];
+  var idx = 0, armed = false;
+  window.addEventListener("keydown", function(e){
+    var k = (e.key || "").toLowerCase();
+    if(k === SEQ[idx]){
+      idx++;
+      if(idx === SEQ.length){
+        idx = 0;
+        if(armed) return;
+        armed = true;
+        setMatrixLevel(2);
+        showAchievement("CHEAT CODE ACCEPTED — VIBECODER MODE ENGAGED");
+        jingleSound();
+        document.documentElement.classList.add("vibecoder");
+      }
+    } else {
+      idx = (k === SEQ[0]) ? 1 : 0;
     }
+  });
+})();
 
-
-    const button =
-        document.createElement(
-            "button"
-        );
-
-
-    button.id =
-        "task-" + id;
-
-
-    button.className =
-        "task-button";
-
-
-    button.textContent =
-        title;
-
-
-    button.onclick =
-        function() {
-
-            const win =
-                document.getElementById(
-                    id
-                );
-
-
-            if (
-                win.style.display ===
-                "none"
-            ) {
-
-                openWindow(id);
-
-            }
-
-            else if (
-                win.classList.contains(
-                    "maximized"
-                )
-            ) {
-
-                toggleMaximize(id);
-
-            }
-
-            else {
-
-                bringToFront(win);
-
-            }
-
-        };
-
-
-    container.appendChild(
-        button
-    );
-
-}
-
-
-/* =========================================================
-   CREATE TASKBAR BUTTONS
-   ========================================================= */
-
-createTaskButton(
-    "mineopti-window",
-    "MineOptiPort"
-);
-
-createTaskButton(
-    "cmatrix-window",
-    "Windows CMatrix"
-);
-
-createTaskButton(
-    "windowsg-window",
-    "WindowsG 3.11"
-);
-
-createTaskButton(
-    "paint-window",
-    "JSPaint"
-);
-
-
-/* =========================================================
-   KEEP WINDOWS INSIDE SCREEN WHEN RESIZING
-   ========================================================= */
-
-window.addEventListener(
-    "resize",
-    function() {
-
-        document
-            .querySelectorAll(
-                ".window"
-            )
-            .forEach(win => {
-
-                if (
-                    win.classList.contains(
-                        "maximized"
-                    )
-                ) {
-                    return;
-                }
-
-
-                const rect =
-                    win.getBoundingClientRect();
-
-
-                if (
-                    rect.right >
-                    window.innerWidth
-                ) {
-
-                    win.style.left =
-                        Math.max(
-                            0,
-                            window.innerWidth -
-                            rect.width -
-                            5
-                        ) + "px";
-
-                }
-
-
-                if (
-                    rect.bottom >
-                    window.innerHeight -
-                    28
-                ) {
-
-                    win.style.top =
-                        Math.max(
-                            0,
-                            window.innerHeight -
-                            rect.height -
-                            33
-                        ) + "px";
-
-                }
-
-            });
-
-    }
-);
-
+})();
 </script>
-
 </body>
 </html>
-```
