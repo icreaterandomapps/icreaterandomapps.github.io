@@ -1,0 +1,7 @@
+/* ICRA patches for the Dec-2009 Microsoft homepage mirror.
+   The mirror keeps the original 2009 stylesheets untouched; these few rules
+   only fix modern-browser quirks and hide ad-server slots that were managed
+   by the (offline, inert) ad framework in 2009. */
+.vrtc_ad_hidden { display: none !important; }
+ul.vrtc_ad, #hpAd, .cspAdControl { display: none !important; }
+
