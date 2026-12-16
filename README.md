@@ -4,7 +4,7 @@ why did copliot change something in this bruh 😭
 
 ---
 
-[LINK LINK CLICK ME YES PLEASE YES YES I AM LINK](icreaterandomapps.github.io)
+[LINK LINK CLICK ME YES PLEASE YES YES I AM LINK](https://icreaterandomapps.github.io/)
 
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
