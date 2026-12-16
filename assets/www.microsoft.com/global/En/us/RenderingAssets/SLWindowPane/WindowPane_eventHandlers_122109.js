@@ -19,7 +19,7 @@ var MovePanelNext;
 //******UPDATE BELOW TO ALTER IMAGES AND COPY****////
 /////////////////////////////////////////////////////
 function LoadBg(sender) {
-    //   sender.findName("BackgroundImage").source = 'assets/www.microsoft.com/global/en/us/PublishingImages/SLWindowPane/StageBackground_full.jpg';
+    //   sender.findName("BackgroundImage").source = 'assets/www.microsoft.com/global/En/us/PublishingImages/SLWindowPane/StageBackground_full.jpg';
 }
 
 function OnLoaded(sender, args) {
@@ -51,8 +51,8 @@ function OnLoaded(sender, args) {
 
 
     //LeftImage Image References
-    LeftImage.source = 'assets/www.microsoft.com/global/en/us/PublishingImages/SLWindowPane/ZuneHD_SEP_L.jpg';
-    LeftImage_SM.source = 'assets/www.microsoft.com/global/en/us/PublishingImages/SLWindowPane/zune_T.png';
+    LeftImage.source = 'assets/www.microsoft.com/global/En/us/PublishingImages/SLWindowPane/ZuneHD_SEP_L.jpg';
+    LeftImage_SM.source = 'assets/www.microsoft.com/global/En/us/PublishingImages/SLWindowPane/zune_T.png';
     //Left Copy
     Left_Title.Text = "Zune HD";
     Left_SubTitle.Text = "Get yours";
@@ -68,7 +68,7 @@ function OnLoaded(sender, args) {
     Middle_SubTitle.Text = "Upgrade today";
 
     //RightImage Image References
-    RightImage.source = 'assets/www.microsoft.com/global/en/us/PublishingImages/SLWindowPane/SecurityEssentials_L.jpg';
+    RightImage.source = 'assets/www.microsoft.com/global/En/us/PublishingImages/SLWindowPane/SecurityEssentials_L.jpg';
     RightImage_SM.source = 'assets/www.microsoft.com/global/En/us/PublishingImages/SLWindowPane/SecEssentials_T.png';
     //Left Copy
     Right_Title.Text = "Protect your PC";
